@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # devpanel: al abrir claude, gemini o codex se levanta el panel de agentes.
 # Se carga desde ~/.bashrc o ~/.zshrc (lo agrega install.sh). Requiere DEVPANEL_HOME.
 # Para desactivarlo en una terminal: export DEVPANEL_OFF=1

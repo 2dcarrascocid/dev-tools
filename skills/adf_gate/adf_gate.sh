@@ -101,7 +101,9 @@ function isph(v,   lv, i) {
   c = $0; sub(/^[^:]*:[0-9]+:/, "", c)
   if (c ~ /\$\{|process\.env/) next            # interpolación o variable de entorno: no es literal
   v = c
-  if (MODE == "assign") { sub(/^[^"\047]*["\047]/, "", v); sub(/["\047]$/, "", v) }
+  # El valor no lleva comillas: es lo que queda tras quitar la de cierre y todo hasta la de apertura
+  # (la clave puede ir entre comillas, como en JSON).
+  if (MODE == "assign") { sub(/["\047]$/, "", v); sub(/^.*["\047]/, "", v) }
   else if (v ~ /:\/\/.*:.*@$/) {                # URL con credenciales: solo cuenta la password
     v = substr(v, index(v, "://") + 3); sub(/@$/, "", v); v = substr(v, index(v, ":") + 1)
   }

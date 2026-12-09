@@ -56,6 +56,8 @@ out="$(run --task t --objetivo x --files ../etc/passwd)"; [ $? -eq 2 ] && ok "ru
 out="$(run --task t --objetivo x --files /etc/passwd)"; [ $? -eq 2 ] && ok "ruta absoluta → rechazada" || bad "ruta absoluta"
 out="$(run --task t --files src/a.js)"; [ $? -eq 2 ] && ok "sin objetivo → error de uso" || bad "sin objetivo"
 out="$(run --task t --objetivo x)"; [ $? -eq 2 ] && ok "sin --files → error de uso" || bad "sin files"
+perl -e 'alarm 10; exec @ARGV' bash "$VP" --task >/dev/null 2>&1; rc=$?
+[ $rc -eq 2 ] && ok "opción sin valor → error de uso" || bad "opción sin valor (rc=$rc)"
 rm "$P/.gitignore"
 run --task t6 --objetivo x --files src/a.js >/dev/null
 grep -q 'AVISO: .tmp/. no está en .gitignore' "$P/tmp/validator-input-t6.md" && ok "avisa si tmp/ no está ignorado" || bad "aviso gitignore"

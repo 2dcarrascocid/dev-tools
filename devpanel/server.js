@@ -407,7 +407,12 @@ if (require.main !== module) {
 } else {
   const html = path.join(__dirname, 'public', 'index.html');
   let lastHit = NOW();
+  // Solo peticiones locales: Host ajeno = DNS rebinding; Origin ajeno = otra web.
+  const hosts = [`127.0.0.1:${PORT}`, `localhost:${PORT}`];
+  const origins = hosts.map(h => `http://${h}`);
   const srv = http.createServer((req, res) => {
+    const origin = req.headers.origin;
+    if (!hosts.includes(req.headers.host) || (origin && !origins.includes(origin))) { res.writeHead(403); return res.end(); }
     lastHit = NOW();
     const u = req.url.split('?')[0];
     if (u === '/health') { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end('devpanel'); }

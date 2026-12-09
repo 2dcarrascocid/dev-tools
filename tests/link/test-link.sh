@@ -42,5 +42,15 @@ check "JSON ilegible: no se toca" grep -qx '{ roto' "$S"
 rm -f "$S"; bash tools/dev-toolkit/setup/link.sh --no-gate --no-session-hook >/dev/null 2>&1
 check "--no-session-hook no instala nada" test ! -e "$S"
 
+# ---------- Archivos de contexto propios ----------
+check "crea CLAUDE.md como enlace a PROJECT.md" test "$(readlink CLAUDE.md)" = PROJECT.md
+rm -f CLAUDE.md GEMINI.md AGENTS.md
+echo 'mis instrucciones' > CLAUDE.md; echo 'mis agentes' > otro.md; ln -s otro.md AGENTS.md
+OUT=$(bash tools/dev-toolkit/setup/link.sh --no-gate --no-session-hook 2>&1)
+check "no pisa un CLAUDE.md propio" sh -c 'test ! -L CLAUDE.md && grep -qx "mis instrucciones" CLAUDE.md'
+check "no repunta un AGENTS.md enlazado a otro archivo" test "$(readlink AGENTS.md)" = otro.md
+check "crea el que faltaba" test "$(readlink GEMINI.md)" = PROJECT.md
+check "avisa lo que no tocó" sh -c 'printf "%s" "$1" | grep -q "no se tocaron: CLAUDE.md AGENTS.md"' _ "$OUT"
+
 echo "$FAILS fallas"
 [ "$FAILS" -eq 0 ]

@@ -45,11 +45,12 @@ adf $VERSION_FILE — comandos del dev-toolkit
 
   adf version              versión del toolkit, versión fijada en adf.yaml y novedades
   adf init [--proveedores a,b]   crea adf.yaml (si no existe) y corre link
-  adf link [--no-gate] [--no-session-hook]   enlaza agentes, skills y hooks
+  adf link [--no-gate] [--prepush] [--no-session-hook]   enlaza agentes, skills y hooks
   adf update [vX.Y.Z] [--main] [--force]     actualiza el toolkit (ver docs/versionado.md)
   adf check                revisa el setup del proyecto (check-adf.sh --project .)
   adf doctor               check + herramientas globales que faltan
   adf profiles             perfiles de stack disponibles y los que declara el proyecto
+  adf new-standard <nombre> [--prefijo ABC]   crea un standard desde la plantilla (en standards/ del proyecto)
   adf denylist             estado de la lista de términos prohibidos (la crea vacía si falta)
   adf gate [--full] [--strict]   puerta determinista: secretos, lint y tests
   adf install-path         enlaza adf en ~/.local/bin para usarlo desde cualquier carpeta
@@ -123,6 +124,39 @@ case "$cmd" in
     if [ -n "$PROJECT" ] && [ -f "$PROJECT/adf.yaml" ] && grep -Eq '^perfiles[[:space:]]*:' "$PROJECT/adf.yaml"; then
       echo "Declarados en adf.yaml:"; adf_yaml_list "$PROJECT/adf.yaml" perfiles | sed 's/^/  - /'
     elif [ -n "$PROJECT" ]; then echo "El proyecto no declara perfiles (flutter se aplica por defecto si hay pubspec.yaml)."; fi ;;
+
+  new-standard)
+    need_project
+    name=""; pfx=""
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --prefijo) pfx="${2:-}"; shift 2 ;;
+        -*) echo "adf new-standard: argumento desconocido '$1'" >&2; exit 2 ;;
+        *) name="$1"; shift ;;
+      esac
+    done
+    printf '%s' "$name" | grep -Eq '^[a-z0-9]+(-[a-z0-9]+)*$' \
+      || { echo "adf new-standard: nombre en kebab-case (ej. manejo-de-errores)" >&2; exit 2; }
+    if [ -z "$pfx" ]; then pfx="$(printf '%s' "$name" | tr -d '-' | cut -c1-3 | tr 'a-z' 'A-Z')"; fi
+    printf '%s' "$pfx" | grep -Eq '^[A-Z]{2,5}$' || { echo "adf new-standard: --prefijo de 2 a 5 mayúsculas (A-Z)" >&2; exit 2; }
+    # En un proyecto consumidor el standard es local; dentro del propio toolkit, genérico.
+    if [ "$PTOOL" = "$PROJECT" ]; then dest_dir="$TOOLKIT/standards"; else dest_dir="$PROJECT/standards"; fi
+    dest="$dest_dir/$name.md"
+    [ ! -e "$dest" ] || { echo "adf new-standard: ya existe $dest (no se pisa)" >&2; exit 1; }
+    mkdir -p "$dest_dir"
+    title="$(printf '%s' "$name" | tr '-' ' ' | awk '{ $1 = toupper(substr($1,1,1)) substr($1,2); print }')"
+    today="$(date +%Y-%m-%d)"
+    sed -n '/^---$/,$p' "$TOOLKIT/standards/_TEMPLATE.md" | tail -n +3 | awk -v t="$title" -v p="$pfx" -v d="$today" '
+      /^## Nombre del standard$/ { print; getline; print t; next }
+      /^- Prefijo:/ { print "- Prefijo: " p; next }
+      /^- \*\*<PREFIJO>-01\*\*/ { print "- **" p "-01** — <!-- dado …, cuando …, entonces … -->"; next }
+      /^- Estado:/ { print "- Estado: APROBADO"; next }
+      /^- Creado:/ { print "- Creado: " d; next }
+      /^- Aprobado por:/ { print "- Aprobado por: pendiente"; next }
+      /^- Última revisión:/ { print "- Última revisión: " d; next }
+      { print }' > "$dest"
+    echo "Creado: $dest"
+    echo "Completa «Cuándo aplica», «Criterio» y los escenarios ($pfx-01…). Verifica con: adf check" ;;
 
   denylist)
     f="${ADF_DENYLIST:-$HOME/.config/adf/denylist}"

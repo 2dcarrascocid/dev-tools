@@ -4,9 +4,10 @@
 # sale con código 1 si algún check falla (WARN no hace fallar).
 #
 # Uso:
-#   bash setup/check-adf.sh [--fix] [--project <ruta>] [--deny-file <ruta>]
+#   bash setup/check-adf.sh [--fix] [--json] [--project <ruta>] [--deny-file <ruta>]
 #
 #   --fix              corrige lo corregible (bloque de Modo Resolutivo, dist/)
+#   --json             salida para máquinas (un objeto JSON); mismo código de salida. No va con --fix
 #   --project <ruta>   revisa además skills locales, standards/, .adf/ (fichas, findings, ESTADO.md) y config de agentes
 #   --deny-file <ruta> términos prohibidos (uno por línea, # = comentario) que
 #                      no pueden aparecer en lo versionado del toolkit. Nunca
@@ -17,6 +18,7 @@
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
 FIX=0
+JSON=0
 PROJECT=""
 DENY_FILE=""
 PROVIDERS="claude gemini codex copilot opencode"
@@ -33,6 +35,7 @@ usage() {
 while [ $# -gt 0 ]; do
   case "$1" in
     --fix) FIX=1 ;;
+    --json) JSON=1 ;;
     --project)
       [ -n "$2" ] || { echo "Error: --project requiere una ruta."; exit 2; }
       PROJECT="$2"; shift ;;
@@ -44,6 +47,8 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
+
+if [ "$JSON" -eq 1 ] && [ "$FIX" -eq 1 ]; then echo "Error: --json no se combina con --fix." >&2; exit 2; fi
 
 if [ -n "$PROJECT" ]; then
   [ -d "$PROJECT" ] || { echo "Error: no existe el proyecto '$PROJECT'."; exit 2; }
@@ -82,9 +87,34 @@ end_check() {
   elif [ "$C_WARN" -gt 0 ]; then status="WARN"; TOTAL_WARN=$((TOTAL_WARN + 1))
   else status="OK"; TOTAL_OK=$((TOTAL_OK + 1))
   fi
+  if [ "$JSON" -eq 1 ]; then json_record "$status"; return 0; fi
   printf '  %-4s  %s' "$status" "$CHECK_NAME"
   [ -n "$DETAIL" ] && printf '%s' "$DETAIL"
   printf '\n'
+}
+
+# ---- salida JSON (--json): un registro por check en $TMPD/json.records ----
+jesc() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' | tr '\t' ' ' | tr -d '\r'; }
+json_record() {  # $1 = estado
+  local id name line level text first=1 sep=""
+  id="${CHECK_NAME%%.*}"; name="${CHECK_NAME#*. }"
+  [ -s "$TMPD/json.records" ] && sep=","
+  {
+    printf '%s{"id":%s,"nombre":"%s","estado":"%s","detalle":[' "$sep" "${id:-0}" "$(jesc "$name")" "$1"
+    printf '%s\n' "$DETAIL" | while IFS= read -r line; do
+      [ -n "$line" ] || continue
+      line="${line#      }"
+      case "$line" in
+        FAIL\ \ *) level=fail; text="${line#FAIL  }" ;;
+        WARN\ \ *) level=warn; text="${line#WARN  }" ;;
+        *) level=info; text="$line" ;;
+      esac
+      printf '%s{"nivel":"%s","texto":"%s"}' "$( [ -f "$TMPD/json.first" ] && echo , )" "$level" "$(jesc "$text")"
+      : > "$TMPD/json.first"
+    done
+    rm -f "$TMPD/json.first"
+    printf ']}'
+  } >> "$TMPD/json.records"
 }
 
 rel() {
@@ -212,11 +242,13 @@ roles() {
   for f in "$ROOT"/agents/shared/*.md; do [ -f "$f" ] && basename "$f" .md; done
 }
 
-echo ""
-echo "ADF lint — toolkit: $ROOT"
-[ -n "$PROJECT" ] && echo "            proyecto: $PROJECT"
-[ "$FIX" -eq 1 ] && echo "            modo: --fix"
-echo ""
+if [ "$JSON" -eq 0 ]; then
+  echo ""
+  echo "ADF lint — toolkit: $ROOT"
+  [ -n "$PROJECT" ] && echo "            proyecto: $PROJECT"
+  [ "$FIX" -eq 1 ] && echo "            modo: --fix"
+  echo ""
+fi
 
 # ---------- 1. Frontmatter de skills ----------
 begin_check "1. Frontmatter de skills (name = carpeta, description ≤ 1024)"
@@ -795,6 +827,12 @@ fi
 end_check
 
 
-echo ""
-echo "Resumen: $TOTAL_OK OK, $TOTAL_WARN WARN, $TOTAL_FAIL FAIL, $TOTAL_SKIP SKIP"
+if [ "$JSON" -eq 1 ]; then
+  printf '{"toolkit":"%s","proyecto":%s,"resumen":{"ok":%s,"warn":%s,"fail":%s,"skip":%s},"checks":[%s]}\n' \
+    "$(jesc "$ROOT")" "$( [ -n "$PROJECT" ] && printf '"%s"' "$(jesc "$PROJECT")" || printf null )" \
+    "$TOTAL_OK" "$TOTAL_WARN" "$TOTAL_FAIL" "$TOTAL_SKIP" "$(cat "$TMPD/json.records" 2>/dev/null)"
+else
+  echo ""
+  echo "Resumen: $TOTAL_OK OK, $TOTAL_WARN WARN, $TOTAL_FAIL FAIL, $TOTAL_SKIP SKIP"
+fi
 [ "$TOTAL_FAIL" -eq 0 ]

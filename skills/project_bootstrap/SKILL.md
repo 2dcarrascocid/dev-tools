@@ -72,3 +72,9 @@ Python, `Npgsql`/`Microsoft.EntityFrameworkCore.SqlServer` en .NET).
 - No inventar convenciones de commits/branches que no estén documentadas en
   el repo (ej. no asumir Conventional Commits si no hay evidencia).
 - No sobrescribir un `PROJECT.md` existente sin mostrar antes qué cambiaría.
+
+## adf.yaml (opcional)
+
+Si el proyecto no tiene `adf.yaml`, ofrécelo al final: propón un `adf.yaml` a partir de
+`templates/adf.yaml.template` con los proveedores que el usuario dice usar y `adf_version: stable`.
+No lo escribas sin confirmación. Referencia: `docs/adf-yaml.md`.

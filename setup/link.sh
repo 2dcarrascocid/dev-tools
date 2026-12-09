@@ -53,6 +53,24 @@ if [ ! -d "$TOOLKIT_DIR" ]; then
   exit 1
 fi
 
+# ---------- adf.yaml (opcional): qué proveedores enlazar ----------
+# Sin adf.yaml se enlazan los 5, como siempre. Un adf.yaml inválido detiene todo
+# antes de tocar nada.
+# shellcheck source=setup/lib-adf.sh
+. "$TOOLKIT_DIR/setup/lib-adf.sh"
+PROVS="$ADF_PROVIDERS"
+if [ -f adf.yaml ]; then
+  if ! ADF_ERRS="$(adf_yaml_validate adf.yaml)"; then
+    echo "Error: adf.yaml inválido:"; echo "$ADF_ERRS" | sed 's/^/  - /'
+    echo "No se creó ni modificó nada."
+    exit 1
+  fi
+  ADF_P="$(adf_yaml_list adf.yaml proveedores | tr '\n' ' ')"
+  [ -n "${ADF_P// /}" ] && PROVS="$ADF_P"
+  echo "adf.yaml: proveedores = $PROVS"
+fi
+want() { case " $PROVS " in *" $1 "*) return 0 ;; esac; return 1; }
+
 bash "$TOOLKIT_DIR/agents/build.sh"
 
 verify_link() {
@@ -63,97 +81,107 @@ verify_link() {
 }
 
 # ---------- Claude Code ----------
-mkdir -p .claude/agents .claude/skills .claude/commands .claude/evidence
-ln -sfn "../../$TOOLKIT_DIR/agents/dist/claude" .claude/agents/base
-verify_link ".claude/agents/base"
-ln -sfn "../../$TOOLKIT_DIR/skills" .claude/skills/base
-verify_link ".claude/skills/base"
-mkdir -p .claude/agents/local .claude/skills/local
-# Claude Code solo detecta .claude/skills/<nombre>/SKILL.md (un nivel): además de
-# base/ se enlaza skill por skill. Los enlaces se ignoran con un .gitignore propio
-# para no depender del .gitignore de cada proyecto. Nunca pisa lo existente.
-SKILL_WARNINGS=()
-SKILLS_IGNORE=.claude/skills/.gitignore
-[ -f "$SKILLS_IGNORE" ] || printf '# generado por dev-toolkit/setup/link.sh\n/.gitignore\n' > "$SKILLS_IGNORE"
-for d in "$TOOLKIT_DIR"/skills/*/; do
-  [ -f "${d}SKILL.md" ] || continue
-  skill=$(basename "$d")
-  dest=".claude/skills/$skill"
-  target="../../$TOOLKIT_DIR/skills/$skill"
-  if [ -e "$dest" ] || [ -L "$dest" ]; then
-    if [ ! -L "$dest" ] || [ "$(readlink "$dest")" != "$target" ]; then
-      SKILL_WARNINGS+=("$dest: ya existe y no apunta al toolkit, no se tocó")
+if want claude; then
+  mkdir -p .claude/agents .claude/skills .claude/commands .claude/evidence
+  ln -sfn "../../$TOOLKIT_DIR/agents/dist/claude" .claude/agents/base
+  verify_link ".claude/agents/base"
+  ln -sfn "../../$TOOLKIT_DIR/skills" .claude/skills/base
+  verify_link ".claude/skills/base"
+  mkdir -p .claude/agents/local .claude/skills/local
+  # Claude Code solo detecta .claude/skills/<nombre>/SKILL.md (un nivel): además de
+  # base/ se enlaza skill por skill. Los enlaces se ignoran con un .gitignore propio
+  # para no depender del .gitignore de cada proyecto. Nunca pisa lo existente.
+  SKILL_WARNINGS=()
+  SKILLS_IGNORE=.claude/skills/.gitignore
+  [ -f "$SKILLS_IGNORE" ] || printf '# generado por dev-toolkit/setup/link.sh\n/.gitignore\n' > "$SKILLS_IGNORE"
+  for d in "$TOOLKIT_DIR"/skills/*/; do
+    [ -f "${d}SKILL.md" ] || continue
+    skill=$(basename "$d")
+    dest=".claude/skills/$skill"
+    target="../../$TOOLKIT_DIR/skills/$skill"
+    if [ -e "$dest" ] || [ -L "$dest" ]; then
+      if [ ! -L "$dest" ] || [ "$(readlink "$dest")" != "$target" ]; then
+        SKILL_WARNINGS+=("$dest: ya existe y no apunta al toolkit, no se tocó")
+        continue
+      fi
+    else
+      ln -s "$target" "$dest"
+    fi
+    verify_link "$dest"
+    grep -Fxq "/$skill" "$SKILLS_IGNORE" || echo "/$skill" >> "$SKILLS_IGNORE"
+  done
+  for f in "$TOOLKIT_DIR"/commands/*.md; do
+    dest=".claude/commands/$(basename "$f")"
+    if [ "$(basename "$f")" = "README.md" ]; then
+      # versiones anteriores lo enlazaban y aparecía como comando /README
+      if [ -L "$dest" ] && [ "$(readlink "$dest")" = "../../$f" ]; then rm "$dest"; fi
       continue
     fi
-  else
-    ln -s "$target" "$dest"
-  fi
-  verify_link "$dest"
-  grep -Fxq "/$skill" "$SKILLS_IGNORE" || echo "/$skill" >> "$SKILLS_IGNORE"
-done
-for f in "$TOOLKIT_DIR"/commands/*.md; do
-  dest=".claude/commands/$(basename "$f")"
-  if [ "$(basename "$f")" = "README.md" ]; then
-    # versiones anteriores lo enlazaban y aparecía como comando /README
-    if [ -L "$dest" ] && [ "$(readlink "$dest")" = "../../$f" ]; then rm "$dest"; fi
-    continue
-  fi
-  ln -sfn "../../$f" "$dest"
-done
+    ln -sfn "../../$f" "$dest"
+  done
+fi
 
 # ---------- Gemini CLI ----------
-mkdir -p .gemini/agents .gemini/skills .gemini/agents/local .gemini/skills/local
-for f in "$TOOLKIT_DIR"/agents/dist/gemini/*.md; do
-  ln -sfn "../../$f" ".gemini/agents/$(basename "$f")"
-done
-ln -sfn "../../$TOOLKIT_DIR/skills" .gemini/skills/base
-verify_link ".gemini/skills/base"
+if want gemini; then
+  mkdir -p .gemini/agents .gemini/skills .gemini/agents/local .gemini/skills/local
+  for f in "$TOOLKIT_DIR"/agents/dist/gemini/*.md; do
+    ln -sfn "../../$f" ".gemini/agents/$(basename "$f")"
+  done
+  ln -sfn "../../$TOOLKIT_DIR/skills" .gemini/skills/base
+  verify_link ".gemini/skills/base"
+fi
 
 # ---------- Codex CLI (OpenAI) ----------
-mkdir -p .codex/skills .codex/skills/local
-ln -sfn "../../$TOOLKIT_DIR/skills" .codex/skills/base
-verify_link ".codex/skills/base"
-for d in "$TOOLKIT_DIR"/agents/dist/codex/*/; do
-  role=$(basename "$d")
-  ln -sfn "../../$d" ".codex/skills/$role"
-done
+if want codex; then
+  mkdir -p .codex/skills .codex/skills/local
+  ln -sfn "../../$TOOLKIT_DIR/skills" .codex/skills/base
+  verify_link ".codex/skills/base"
+  for d in "$TOOLKIT_DIR"/agents/dist/codex/*/; do
+    role=$(basename "$d")
+    ln -sfn "../../$d" ".codex/skills/$role"
+  done
+fi
 
 # ---------- GitHub Copilot (VS Code Chat, Copilot CLI, coding agent) ----------
-# Skills una por una: Copilot espera .github/skills/<nombre>/SKILL.md directo.
-mkdir -p .github/agents .github/skills .github/prompts .github/skills/local
-for f in "$TOOLKIT_DIR"/agents/dist/copilot/*.agent.md; do
-  ln -sfn "../../$f" ".github/agents/$(basename "$f")"
-done
-for d in "$TOOLKIT_DIR"/skills/*/; do
-  skill=$(basename "$d")
-  ln -sfn "../../$TOOLKIT_DIR/skills/$skill" ".github/skills/$skill"
-  verify_link ".github/skills/$skill"
-done
-for f in "$TOOLKIT_DIR"/commands/copilot/*.prompt.md; do
-  ln -sfn "../../$f" ".github/prompts/$(basename "$f")"
-done
+if want copilot; then
+  # Skills una por una: Copilot espera .github/skills/<nombre>/SKILL.md directo.
+  mkdir -p .github/agents .github/skills .github/prompts .github/skills/local
+  for f in "$TOOLKIT_DIR"/agents/dist/copilot/*.agent.md; do
+    ln -sfn "../../$f" ".github/agents/$(basename "$f")"
+  done
+  for d in "$TOOLKIT_DIR"/skills/*/; do
+    skill=$(basename "$d")
+    ln -sfn "../../$TOOLKIT_DIR/skills/$skill" ".github/skills/$skill"
+    verify_link ".github/skills/$skill"
+  done
+  for f in "$TOOLKIT_DIR"/commands/copilot/*.prompt.md; do
+    ln -sfn "../../$f" ".github/prompts/$(basename "$f")"
+  done
+fi
 
 # ---------- OpenCode ----------
-mkdir -p .opencode/agents .opencode/skills .opencode/commands .opencode/skills/local
-for f in "$TOOLKIT_DIR"/agents/dist/opencode/*.md; do
-  ln -sfn "../../$f" ".opencode/agents/$(basename "$f")"
-done
-for d in "$TOOLKIT_DIR"/skills/*/; do
-  skill=$(basename "$d")
-  ln -sfn "../../$TOOLKIT_DIR/skills/$skill" ".opencode/skills/$skill"
-  verify_link ".opencode/skills/$skill"
-done
-for f in "$TOOLKIT_DIR"/commands/*.md; do
-  [ "$(basename "$f")" = "README.md" ] && continue
-  ln -sfn "../../$f" ".opencode/commands/$(basename "$f")"
-done
+if want opencode; then
+  mkdir -p .opencode/agents .opencode/skills .opencode/commands .opencode/skills/local
+  for f in "$TOOLKIT_DIR"/agents/dist/opencode/*.md; do
+    ln -sfn "../../$f" ".opencode/agents/$(basename "$f")"
+  done
+  for d in "$TOOLKIT_DIR"/skills/*/; do
+    skill=$(basename "$d")
+    ln -sfn "../../$TOOLKIT_DIR/skills/$skill" ".opencode/skills/$skill"
+    verify_link ".opencode/skills/$skill"
+  done
+  for f in "$TOOLKIT_DIR"/commands/*.md; do
+    [ "$(basename "$f")" = "README.md" ] && continue
+    ln -sfn "../../$f" ".opencode/commands/$(basename "$f")"
+  done
+fi
 
 # ---------- Skills locales del proyecto (skills/local/<x>/) ----------
 # Solo Claude, Gemini y Codex: Copilot y OpenCode quedan pendientes hasta
 # verificar que detectan skills a 2 niveles. Nunca pisa lo existente ni borra
 # symlinks colgantes: solo avisa (check-adf.sh --project los marca).
 LOCAL_WARNINGS=()
-for c in .claude .gemini .codex; do
+for c in $(for x in claude gemini codex; do want $x && echo ".$x"; done); do
   for d in skills/local/*/; do
     [ -f "${d}SKILL.md" ] || continue
     skill=$(basename "$d")
@@ -196,7 +224,7 @@ fi
 # ---------- Hook SessionStart de Claude Code (devpanel + actualizaciones) ----------
 # En .claude/settings.local.json (no versionado, por máquina). Idempotente y sin
 # pisar hooks existentes; si el JSON no se puede leer, no lo toca y avisa.
-if [ "${NO_SESSION_HOOK:-0}" != 1 ] && [ -f "$TOOLKIT_DIR/setup/session-start.sh" ]; then
+if want claude && [ "${NO_SESSION_HOOK:-0}" != 1 ] && [ -f "$TOOLKIT_DIR/setup/session-start.sh" ]; then
   if command -v node >/dev/null 2>&1; then
     mkdir -p .claude
     SS_MSG="$(node -e '

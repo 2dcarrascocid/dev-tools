@@ -764,6 +764,34 @@ fi
 end_check
 
 
+# ---------- 17. adf.yaml (manifiesto del proyecto) ----------
+begin_check "17. adf.yaml (claves, proveedores y versión fijada)"
+if [ -z "$PROJECT" ]; then
+  skip "solo con --project"
+elif [ ! -f "$PROJECT/adf.yaml" ]; then
+  note "sin adf.yaml: se usan los valores por defecto (todos los proveedores, última versión estable)"
+else
+  # shellcheck source=setup/lib-adf.sh
+  . "$ROOT/setup/lib-adf.sh"
+  ADF_ERRS="$(adf_yaml_validate "$PROJECT/adf.yaml")" || while IFS= read -r e; do fail "adf.yaml: $e"; done <<EOE
+$ADF_ERRS
+EOE
+  if [ "$C_FAIL" -eq 0 ]; then
+    pol="$(adf_version_policy "$PROJECT/adf.yaml")"
+    inst="$(tr -d '[:space:]' < "$ROOT/VERSION" 2>/dev/null)"
+    case "$pol" in
+      stable|main) note "adf_version = $pol (instalada: ${inst:-?})" ;;
+      *) [ "$pol" = "$inst" ] || warn "adf_version fija $pol pero está instalada ${inst:-?}: bash tools/dev-toolkit/setup/update.sh" ;;
+    esac
+    for p in $(adf_yaml_list "$PROJECT/adf.yaml" proveedores); do
+      case "$p" in claude) d=.claude ;; gemini) d=.gemini ;; codex) d=.codex ;; copilot) d=.github ;; opencode) d=.opencode ;; esac
+      [ -d "$PROJECT/$d" ] || warn "proveedor $p declarado pero falta $d/ (corre link.sh)"
+    done
+  fi
+fi
+end_check
+
+
 echo ""
 echo "Resumen: $TOTAL_OK OK, $TOTAL_WARN WARN, $TOTAL_FAIL FAIL, $TOTAL_SKIP SKIP"
 [ "$TOTAL_FAIL" -eq 0 ]

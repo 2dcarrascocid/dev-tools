@@ -39,6 +39,8 @@ fi
 
 # shellcheck source=setup/lib-version.sh
 . "$LIB"
+# shellcheck source=setup/lib-adf.sh
+. "$(dirname "$LIB")/lib-adf.sh"
 
 cd tools/dev-toolkit
 
@@ -51,6 +53,16 @@ git fetch --tags --prune origin >/dev/null 2>&1 || { echo "Error: no se pudo tra
 
 CURRENT="$(tr -d '[:space:]' < VERSION 2>/dev/null || true)"
 [ -n "$CURRENT" ] || CURRENT="0.0.0"
+
+# adf.yaml del proyecto (estamos en tools/dev-toolkit): adf_version fija la versión
+# cuando no se pidió una explícita.
+if [ "$USE_MAIN" = 0 ] && [ -z "$TARGET" ] && [ -f ../../adf.yaml ]; then
+  case "$(adf_version_policy ../../adf.yaml)" in
+    main) USE_MAIN=1; echo "adf.yaml: adf_version = main" ;;
+    stable) ;;
+    *) TARGET="v$(adf_version_policy ../../adf.yaml)"; echo "adf.yaml: adf_version fija $TARGET" ;;
+  esac
+fi
 
 if [ "$USE_MAIN" = 0 ] && [ -z "$TARGET" ]; then
   TARGET="$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' | latest_stable)"

@@ -23,7 +23,7 @@ proyecto vive en el `PROJECT.md` de ese proyecto.
 | `bash ~/bootstrap.sh mi-proyecto` | Crea un proyecto nuevo con el toolkit ya instalado (copia `setup/bootstrap.sh` a tu `~` una vez). |
 | `git clone https://github.com/2dcarrascocid/dev-tools.git tools/dev-toolkit` | Agrega el toolkit a un proyecto que ya existe. |
 | `bash tools/dev-toolkit/setup/link.sh` | Instala agentes, skills y comandos en los 5 CLIs (symlinks) y verifica la instalación. |
-| `bash tools/dev-toolkit/setup/update.sh` | Trae la última versión del toolkit y vuelve a correr `link.sh`. |
+| `bash tools/dev-toolkit/setup/update.sh [vX.Y.Z]` | Sube a la última versión estable (o a la indicada) y vuelve a correr `link.sh`. En Claude Code, PATCH y MINOR se aplican solos al abrir la sesión (ver `docs/versionado.md` y `docs/adf-yaml.md`). |
 | `bash tools/dev-toolkit/setup/check-adf.sh --project .` | Revisa que el toolkit y el setup del proyecto estén sanos (solo lectura). |
 | `bash tools/dev-toolkit/setup/check-global-tools.sh` | Dice qué herramientas globales faltan en la máquina y cómo instalarlas. |
 
@@ -227,7 +227,7 @@ templates/
 setup/
 ├── bootstrap.sh                   # arma un proyecto NUEVO de punta a punta (recomendado)
 ├── link.sh                        # instala/actualiza symlinks en un proyecto ya clonado (auto-verificado)
-├── update.sh                      # trae la última versión del toolkit (git pull adentro)
+├── update.sh                      # actualiza a la última versión estable etiquetada (ver docs/versionado.md)
 ├── install-gate.sh                # instala/quita el hook pre-commit de adf_gate en un repo (encadena, no pisa)
 ├── check-global-tools.sh          # verifica graphify/ui-ux-pro-max globales (+ toolchain Flutter si hay pubspec.yaml)
 └── check-adf.sh                   # lint del toolkit (skills, roles, dist/, router, standards, datos de negocio)

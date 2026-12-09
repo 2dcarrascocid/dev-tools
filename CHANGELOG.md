@@ -19,6 +19,9 @@ versionado según [`docs/versionado.md`](docs/versionado.md).
   `.claude/settings.local.json` que levanta el devpanel y corre el chequeo.
   `link.sh --no-session-hook` lo omite; `ADF_AUTO_UPDATE=0` desactiva la
   actualización automática.
+- `adf.yaml` (opcional, mínimo): `adf_version` (`stable`, `main` o `X.Y.Z` fija) y
+  `proveedores`. `link.sh` enlaza solo los proveedores declarados; `update.sh` y el
+  hook respetan la versión fijada; check 17 de `check-adf.sh`. Ver `docs/adf-yaml.md`.
 - devpanel: muestra «hay vX.Y.Z», «toolkit actualizado a vX.Y.Z» o el aviso de rollback.
 
 ### Cambiado

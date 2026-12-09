@@ -18,6 +18,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TOOLKIT="$(cd "$HERE/.." && pwd -P)"
 # shellcheck source=setup/lib-version.sh
 . "$HERE/lib-version.sh"
+# shellcheck source=setup/lib-adf.sh
+. "$HERE/lib-adf.sh"
 
 AUTO=0; FORCE=0; QUIET=0
 for a in "$@"; do
@@ -41,6 +43,15 @@ write_cache() {  # latest ok applied
   printf '{"current":"%s","latest":"%s","level":"%s","checked_at":%s,"ok":%s,"applied":"%s"}\n' \
     "$CURRENT" "${1#v}" "$lvl" "$NOW" "$2" "${3:-}" > "$CACHE.tmp" && mv "$CACHE.tmp" "$CACHE"
 }
+
+# ---- 0) adf.yaml: solo "stable" se actualiza solo; fijar X.Y.Z o main es decisión del proyecto ----
+ROOT="${CLAUDE_PROJECT_DIR:-$PWD}"
+SAME=0
+[ -d "$ROOT/tools/dev-toolkit" ] && [ "$(cd "$ROOT/tools/dev-toolkit" && pwd -P)" = "$TOOLKIT" ] && SAME=1
+if [ "$SAME" = 1 ] && [ -f "$ROOT/adf.yaml" ] && [ "$(adf_version_policy "$ROOT/adf.yaml")" != stable ]; then
+  write_cache "$CURRENT" true
+  exit 0
+fi
 
 # ---- 1) ¿hay que consultar el remoto? ----
 fresh=0
@@ -73,10 +84,7 @@ if [ "$LEVEL" = none ] || [ -z "$LEVEL" ]; then exit 0; fi
 
 # ---- 2) aplicar si corresponde ----
 if [ "$AUTO" = 1 ] && { [ "$LEVEL" = patch ] || [ "$LEVEL" = minor ]; }; then
-  ROOT="${CLAUDE_PROJECT_DIR:-$PWD}"
-  same=0
-  [ -d "$ROOT/tools/dev-toolkit" ] && [ "$(cd "$ROOT/tools/dev-toolkit" && pwd -P)" = "$TOOLKIT" ] && same=1
-  if [ "$same" = 0 ]; then
+  if [ "$SAME" = 0 ]; then
     say "dev-tools: hay v$LATEST (tienes $CURRENT, $LEVEL). Actualiza con: bash tools/dev-toolkit/setup/update.sh"
   elif git -C "$TOOLKIT" symbolic-ref -q HEAD >/dev/null 2>&1; then
     say "dev-tools: hay v$LATEST ($LEVEL), pero este toolkit sigue una rama; no se actualiza solo. Usa: bash tools/dev-toolkit/setup/update.sh"

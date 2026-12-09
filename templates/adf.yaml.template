@@ -1,0 +1,12 @@
+# adf.yaml — manifiesto del proyecto (opcional). Va en la raíz del proyecto.
+# Nunca pongas secretos aquí. Referencia: docs/adf-yaml.md
+#
+# Versión del toolkit:
+#   stable   última versión estable; PATCH y MINOR se aplican solos (por defecto)
+#   X.Y.Z    queda fija en esa versión; nada se actualiza solo
+#   main     sigue la rama main (sin versionar); nada se actualiza solo
+adf_version: stable
+
+# Proveedores a enlazar con link.sh. Válidos: claude, gemini, codex, copilot, opencode.
+# Si borras la clave, se enlazan los cinco.
+proveedores: [claude]

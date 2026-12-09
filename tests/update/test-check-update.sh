@@ -11,7 +11,7 @@ bad() { FAIL=$((FAIL+1)); echo "  FAIL $1"; }
 
 mkseed() {  # $1=dir ; deja tags v1.0.0 y los de $2...
   git init -q -b main "$1/seed"; ( cd "$1/seed"
-    mkdir setup; cp "$ROOT"/setup/{update.sh,lib-version.sh,check-update.sh} setup/
+    mkdir setup; cp "$ROOT"/setup/{update.sh,lib-version.sh,lib-adf.sh,check-update.sh} setup/
     printf '#!/usr/bin/env bash\necho LINKED\n' > setup/link.sh
     printf '#!/usr/bin/env bash\n[ -n "${ADF_TEST_FAIL:-}" ] && exit 1\nexit 0\n' > setup/check-adf.sh
     echo 1.0.0 > VERSION; printf '# Changelog\n' > CHANGELOG.md

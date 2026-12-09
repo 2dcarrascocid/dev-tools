@@ -253,6 +253,47 @@ if want claude && [ "${NO_SESSION_HOOK:-0}" != 1 ] && [ -f "$TOOLKIT_DIR/setup/s
   fi
 fi
 
+# ---------- Hooks de inicio de sesión de Gemini y Copilot (devpanel + actualizaciones) ----------
+# Mismo script en modo --quiet. El comando comprueba que el toolkit exista (si el repo se comparte
+# con quien no lo tiene, no hace nada). Copilot: .github/hooks/adf-session.json (se excluye de git
+# en .git/info/exclude: es por máquina). Gemini: entrada en .gemini/settings.json sin pisar lo propio.
+SS_CMD='[ -f tools/dev-toolkit/setup/session-start.sh ] && bash tools/dev-toolkit/setup/session-start.sh --quiet || true'
+if [ "${NO_SESSION_HOOK:-0}" != 1 ] && [ -f "$TOOLKIT_DIR/setup/session-start.sh" ]; then
+  if want copilot; then
+    mkdir -p .github/hooks
+    if [ ! -f .github/hooks/adf-session.json ]; then
+      printf '{\n  "version": 1,\n  "hooks": {\n    "sessionStart": [\n      { "type": "command", "bash": "%s", "timeoutSec": 15 }\n    ]\n  }\n}\n' "$SS_CMD" > .github/hooks/adf-session.json
+      echo "  ✓ hook sessionStart de Copilot en .github/hooks/adf-session.json"
+      if [ -d .git ] || git rev-parse --git-dir >/dev/null 2>&1; then
+        EXC="$(git rev-parse --git-path info/exclude 2>/dev/null)"
+        if [ -n "$EXC" ]; then mkdir -p "$(dirname "$EXC")"; grep -Fxq '.github/hooks/adf-session.json' "$EXC" 2>/dev/null || echo '.github/hooks/adf-session.json' >> "$EXC"; fi
+      fi
+    fi
+  fi
+  if want gemini; then
+    if command -v node >/dev/null 2>&1; then
+      mkdir -p .gemini
+      GS_MSG="$(SS_CMD="$SS_CMD" node -e '
+        const fs=require("fs"), f=".gemini/settings.json", mark="dev-toolkit/setup/session-start.sh";
+        let j={};
+        if(fs.existsSync(f)){ try{ j=JSON.parse(fs.readFileSync(f,"utf8")||"{}"); }catch(e){ console.log("ILEGIBLE"); process.exit(0);} }
+        j.hooks=j.hooks||{}; const arr=j.hooks.SessionStart=j.hooks.SessionStart||[];
+        if(JSON.stringify(arr).includes(mark)){ console.log("YA"); process.exit(0); }
+        arr.push({hooks:[{type:"command",command:process.env.SS_CMD,timeout:15000}]});
+        fs.writeFileSync(f, JSON.stringify(j,null,2)+"\n"); console.log("OK");
+      ' 2>/dev/null || echo ERROR)"
+      case "$GS_MSG" in
+        OK)       echo "  ✓ hook SessionStart de Gemini en .gemini/settings.json" ;;
+        YA)       ;;
+        ILEGIBLE) LOCAL_WARNINGS+=(".gemini/settings.json no es JSON válido: no se instaló el hook SessionStart de Gemini") ;;
+        *)        LOCAL_WARNINGS+=("no se pudo instalar el hook SessionStart de Gemini en .gemini/settings.json") ;;
+      esac
+    else
+      LOCAL_WARNINGS+=("node no está en el PATH: no se instaló el hook SessionStart de Gemini")
+    fi
+  fi
+fi
+
 # ---------- Contexto del proyecto (siempre, no solo en bootstrap) ----------
 if [ ! -f PROJECT.md ]; then
   cp "$TOOLKIT_DIR/templates/PROJECT.md.template" PROJECT.md

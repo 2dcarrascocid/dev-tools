@@ -42,5 +42,22 @@ check "JSON ilegible: no se toca" grep -qx '{ roto' "$S"
 rm -f "$S"; bash tools/dev-toolkit/setup/link.sh --no-gate --no-session-hook >/dev/null 2>&1
 check "--no-session-hook no instala nada" test ! -e "$S"
 
+# ---------- Hooks de Gemini y Copilot ----------
+rm -rf .gemini .github/hooks; bash tools/dev-toolkit/setup/link.sh --no-gate >/dev/null 2>&1
+check "Copilot: instala .github/hooks/adf-session.json" grep -q '"sessionStart"' .github/hooks/adf-session.json
+check "Copilot: JSON válido" node -e 'JSON.parse(require("fs").readFileSync(".github/hooks/adf-session.json","utf8"))'
+check "Copilot: queda fuera de git (info/exclude)" sh -c 'git check-ignore -q .github/hooks/adf-session.json'
+check "Gemini: instala SessionStart en .gemini/settings.json" grep -q 'session-start.sh --quiet' .gemini/settings.json
+check "Gemini: no duplica al repetir" test "$(grep -c 'session-start.sh' .gemini/settings.json)" = 1
+printf '{"theme":"x","hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"echo mio"}]}]}}' > .gemini/settings.json
+bash tools/dev-toolkit/setup/link.sh --no-gate >/dev/null 2>&1
+check "Gemini: conserva lo propio" sh -c "grep -q 'theme' .gemini/settings.json && grep -q 'echo mio' .gemini/settings.json && grep -q session-start.sh .gemini/settings.json"
+echo '{ roto' > .gemini/settings.json; bash tools/dev-toolkit/setup/link.sh --no-gate >/dev/null 2>&1
+check "Gemini: JSON ilegible no se toca" grep -qx '{ roto' .gemini/settings.json
+rm -rf .gemini .github/hooks; bash tools/dev-toolkit/setup/link.sh --no-gate --no-session-hook >/dev/null 2>&1
+check "--no-session-hook tampoco instala Gemini/Copilot" sh -c 'test ! -e .gemini/settings.json && test ! -e .github/hooks/adf-session.json'
+out="$(cd tools/dev-toolkit && ADF_AUTO_UPDATE=0 DEVPANEL_OFF=1 bash setup/session-start.sh --quiet 2>&1)"
+check "session-start --quiet no imprime nada" test -z "$out"
+
 echo "$FAILS fallas"
 [ "$FAILS" -eq 0 ]

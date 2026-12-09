@@ -11,6 +11,19 @@ versionado según [`docs/versionado.md`](docs/versionado.md).
 - `setup/update.sh [vX.Y.Z] [--main] [--force]`: actualiza a la última versión
   estable etiquetada, muestra el CHANGELOG, avisa los cambios MAJOR y rechaza
   bajar de versión sin `--force`.
+- `setup/check-update.sh`: consulta el remoto una vez al día y, con `--auto`,
+  aplica PATCH y MINOR (MAJOR solo se avisa). No toca un toolkit que sigue una
+  rama ni uno con cambios locales, y vuelve a la versión anterior si
+  `check-adf.sh` falla tras actualizar.
+- `setup/session-start.sh` y `link.sh`: hook `SessionStart` de Claude Code en
+  `.claude/settings.local.json` que levanta el devpanel y corre el chequeo.
+  `link.sh --no-session-hook` lo omite; `ADF_AUTO_UPDATE=0` desactiva la
+  actualización automática.
+- devpanel: muestra «hay vX.Y.Z», «toolkit actualizado a vX.Y.Z» o el aviso de rollback.
+
+### Cambiado
+- `update.sh` se ejecuta como función para no romperse cuando el `checkout`
+  reemplaza el propio archivo.
 
 ## Historial previo a 1.0.0
 

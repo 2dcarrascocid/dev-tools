@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Hook SessionStart de Claude Code (lo instala link.sh en .claude/settings.local.json).
+# 1) deja el devpanel arriba; 2) revisa y aplica actualizaciones PATCH/MINOR del toolkit.
+# Lo que imprime por stdout lo ve el agente al iniciar la sesión. Nunca falla.
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ "${DEVPANEL_OFF:-}" != 1 ] && [ -x "$HERE/../devpanel/bin/devpanel" ]; then
+  nohup bash "$HERE/../devpanel/bin/devpanel" ensure >/dev/null 2>&1 &
+fi
+[ "${ADF_AUTO_UPDATE:-1}" = 0 ] && exit 0
+bash "$HERE/check-update.sh" --auto 2>/dev/null
+exit 0

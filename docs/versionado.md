@@ -31,6 +31,23 @@ detiene salvo que uses `--force`. Después de actualizar corre `link.sh`.
 Mientras no exista ningún tag estable, el comando sin argumentos sigue `main`
 y lo avisa.
 
+## Actualización automática
+
+Con `link.sh`, cada proyecto recibe un hook `SessionStart` de Claude Code
+(`.claude/settings.local.json`, por máquina) que al abrir la sesión:
+
+1. deja el devpanel arriba;
+2. consulta el remoto (máximo una vez al día, 4 s de espera; sin red no falla);
+3. aplica **PATCH y MINOR** y avisa en una línea; **MAJOR** solo avisa;
+4. corre `check-adf.sh` y, si falla, vuelve a la versión anterior.
+
+No se actualiza solo si `tools/dev-toolkit` sigue una rama (`--main`) o tiene
+cambios locales. Otras sesiones ya abiertas toman la versión nueva en su próximo
+inicio. Para desactivarlo: `ADF_AUTO_UPDATE=0`, o `link.sh --no-session-hook`.
+El estado queda en `~/.adf/update-check.json` y el detalle en `~/.adf/update.log`.
+Hoy solo Claude Code tiene este hook; en Gemini y Codex el devpanel sigue
+levantándose por los wrappers de shell y la actualización es manual.
+
 ## Publicar una versión (mantenedor)
 
 1. Mover lo de «Sin publicar» a una sección `## [X.Y.Z] - AAAA-MM-DD` del CHANGELOG.

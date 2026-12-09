@@ -13,7 +13,7 @@ ver() { tr -d '[:space:]' < "$P/tools/dev-toolkit/VERSION"; }
 # Remoto con setup/ mínimo (link.sh es un stub) y 3 tags.
 git init -q --bare "$W/remote.git"
 git init -q -b main "$W/seed"; cd "$W/seed"
-mkdir setup docs; cp "$ROOT/setup/update.sh" setup/
+mkdir setup docs; cp "$ROOT/setup/update.sh" "$ROOT/setup/lib-version.sh" setup/
 printf '#!/usr/bin/env bash\necho LINKED\n' > setup/link.sh
 echo 1.0.0-rc.1 > VERSION; printf '# Changelog\n' > CHANGELOG.md
 G add -A; G commit -qm base; G push -q "$W/remote.git" HEAD:main

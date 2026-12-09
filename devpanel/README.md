@@ -67,7 +67,7 @@ Los formatos de registro de Gemini y Codex cambian entre versiones. Si `devpanel
 
 ## Sesiones que no pasan por la terminal (opcional)
 
-Si abres Claude Code desde la extensión de VS Code, el wrapper de la terminal no se ejecuta. Para cubrir ese caso, agrega un hook `SessionStart` en `~/.claude/settings.json` con la **ruta absoluta**:
+Si abres Claude Code desde la extensión de VS Code, el wrapper de la terminal no se ejecuta. `link.sh` ya instala un hook `SessionStart` en `.claude/settings.local.json` de cada proyecto que cubre ese caso (y revisa actualizaciones del toolkit). Para hacerlo a mano o para todos los proyectos, agrega un hook `SessionStart` en `~/.claude/settings.json` con la **ruta absoluta**:
 
 ```json
 {

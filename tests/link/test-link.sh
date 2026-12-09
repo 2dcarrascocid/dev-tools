@@ -29,5 +29,18 @@ check "quita el comando /README" test ! -e .claude/commands/README.md
 check "mantiene /new-task" test -f .claude/commands/new-task.md
 check "regla de orquestación una sola vez" test "$(grep -c 'dev-tools:orquestacion' PROJECT.md)" = 1
 
+# ---------- Hook SessionStart ----------
+S=.claude/settings.local.json
+check "instala el hook SessionStart" grep -q 'dev-toolkit/setup/session-start.sh' "$S"
+check "settings.local.json es JSON válido" node -e 'JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"))' "$S"
+check "no duplica el hook al repetir" test "$(grep -c 'session-start.sh' "$S")" = 1
+printf '{"permissions":{"allow":["Bash(ls)"]},"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"echo mio"}]}]}}' > "$S"
+bash tools/dev-toolkit/setup/link.sh --no-gate >/dev/null 2>&1
+check "conserva permisos y hooks propios" sh -c "grep -q 'Bash(ls)' $S && grep -q 'echo mio' $S && grep -q session-start.sh $S"
+echo '{ roto' > "$S"; bash tools/dev-toolkit/setup/link.sh --no-gate >/dev/null 2>&1
+check "JSON ilegible: no se toca" grep -qx '{ roto' "$S"
+rm -f "$S"; bash tools/dev-toolkit/setup/link.sh --no-gate --no-session-hook >/dev/null 2>&1
+check "--no-session-hook no instala nada" test ! -e "$S"
+
 echo "$FAILS fallas"
 [ "$FAILS" -eq 0 ]

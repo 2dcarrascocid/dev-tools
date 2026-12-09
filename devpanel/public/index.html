@@ -28,6 +28,8 @@ h2{font-size:20px;margin:0 0 12px}
 
 <style>
 .top{display:flex;flex-wrap:wrap;gap:18px 32px;align-items:end;justify-content:space-between}
+.upd{padding:1px 8px;border-radius:10px;background:var(--panel2,#eef);color:var(--ink,inherit);font-size:12px;margin-left:8px}
+.upd.warn{background:#fde8c8;color:#6a3b00}
 .live{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;color:var(--mute);margin-top:8px}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--hot);animation:pulse 1.4s infinite}
 .demo .dot{background:var(--mute)}
@@ -45,7 +47,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--cool);outline-
   <div class="top">
     <div>
       <h1>Sala de agentes</h1>
-      <div class="live" id="live"><i class="dot"></i><span id="mode">conectando…</span> · <span>proyecto</span>
+      <div class="live" id="live"><i class="dot"></i><span id="mode">conectando…</span><span id="upd" class="upd" hidden></span> · <span>proyecto</span>
         <select id="proj" aria-label="Proyecto"><option value="">todos</option></select></div>
     </div>
     <div class="ctrl"><button id="pause" type="button">Pausar</button></div>
@@ -293,6 +295,11 @@ async function tick(){
  const live=s.mode==='live';
  $('live').classList.toggle('demo',!live);$('demoNote').hidden=live;
  $('mode').textContent=live?'en vivo · datos locales':'modo demo';
+ {const u=s.update,el=$('upd');let t='',w=false;
+  if(u&&u.applied==='rollback'){t='actualización fallida: se mantuvo v'+u.current;w=true}
+  else if(u&&u.applied){t='toolkit actualizado a '+u.applied}
+  else if(u&&u.level!=='none'){t='hay v'+u.latest+' ('+u.level+')';w=u.level==='major'}
+  el.hidden=!t;el.textContent=t;el.classList.toggle('warn',w)}
  try{render(s)}catch(e){console.error(e)}
 }
 $('pause').addEventListener('click',e=>{paused=!paused;e.target.textContent=paused?'Reanudar':'Pausar'});

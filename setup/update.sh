@@ -12,6 +12,13 @@
 
 set -e
 
+# Todo el cuerpo va en una función: bash lee los scripts de a trozos y el checkout
+# de abajo reemplaza este mismo archivo; así se parsea completo antes de ejecutar.
+main() {
+
+# La librería se resuelve antes de cambiar de versión (el checkout reemplaza estos archivos).
+LIB="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-version.sh"
+
 TARGET=""; USE_MAIN=0; FORCE=0
 for arg in "$@"; do
   case "$arg" in
@@ -30,27 +37,8 @@ if [ ! -d "tools/dev-toolkit" ]; then
   exit 1
 fi
 
-# cmp_ver A B -> imprime -1, 0 o 1 (A frente a B). Una pre-versión (1.0.0-rc.1)
-# es menor que la estable del mismo número (1.0.0).
-cmp_ver() {
-  local a="${1#v}" b="${2#v}" pa="" pb=""
-  case "$a" in *-*) pa="${a#*-}"; a="${a%%-*}" ;; esac
-  case "$b" in *-*) pb="${b#*-}"; b="${b%%-*}" ;; esac
-  local a1 a2 a3 b1 b2 b3
-  IFS=. read -r a1 a2 a3 <<EOV
-$a
-EOV
-  IFS=. read -r b1 b2 b3 <<EOV
-$b
-EOV
-  a1=${a1:-0}; a2=${a2:-0}; a3=${a3:-0}; b1=${b1:-0}; b2=${b2:-0}; b3=${b3:-0}
-  if [ "$a1" -ne "$b1" ]; then [ "$a1" -lt "$b1" ] && echo -1 || echo 1; return; fi
-  if [ "$a2" -ne "$b2" ]; then [ "$a2" -lt "$b2" ] && echo -1 || echo 1; return; fi
-  if [ "$a3" -ne "$b3" ]; then [ "$a3" -lt "$b3" ] && echo -1 || echo 1; return; fi
-  if [ -n "$pa" ] && [ -z "$pb" ]; then echo -1; return; fi
-  if [ -z "$pa" ] && [ -n "$pb" ]; then echo 1; return; fi
-  echo 0
-}
+# shellcheck source=setup/lib-version.sh
+. "$LIB"
 
 cd tools/dev-toolkit
 
@@ -65,7 +53,7 @@ CURRENT="$(tr -d '[:space:]' < VERSION 2>/dev/null || true)"
 [ -n "$CURRENT" ] || CURRENT="0.0.0"
 
 if [ "$USE_MAIN" = 0 ] && [ -z "$TARGET" ]; then
-  TARGET="$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -t. -k1.2,1n -k2,2n -k3,3n | tail -1 || true)"
+  TARGET="$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' | latest_stable)"
   if [ -z "$TARGET" ]; then
     echo "Aviso: no hay ninguna versión estable etiquetada; se sigue main."
     USE_MAIN=1
@@ -144,3 +132,6 @@ if [ -f "$AD_TOOLS/package-lock.json" ] && \
       || echo "⚠️  Falló npm ci en $AD_TOOLS (reintentá a mano)."
   fi
 fi
+}
+main "$@"
+exit $?

@@ -340,12 +340,25 @@ function collect() {
 
   const tok = cli.Claude + cli.Gemini + cli.Codex;
   return {
-    mode: 'live', generated: now,
+    mode: 'live', generated: now, update: readUpdate(),
     kpi: { tok, cacheRead, act: agents.filter(a => a.st === 'working').length, total: agents.length, closed: agents.reduce((a, x) => a + (x.closed || 0), 0), q: graph.length, saved: graph.length * CFG.tokensPerGraphifyQuery },
     agents, cli, spark,
     graphify: [...gp.values()].map(({ name, nodes, edges, updated }) => ({ name, nodes, edges, updated })),
     feed: feed.filter(e => e.t >= since).sort((a, b) => b.t - a.t).slice(0, 12)
   };
+}
+
+// ---------- estado de actualización del toolkit (lo escribe setup/check-update.sh) ----------
+function readUpdate() {
+  try {
+    const f = path.join(process.env.ADF_HOME || path.join(HOME, '.adf'), 'update-check.json');
+    const j = JSON.parse(fs.readFileSync(f, 'utf8'));
+    const ver = v => String(v || '').replace(/[^0-9A-Za-z.\-+]/g, '').slice(0, 32);
+    const level = ['patch', 'minor', 'major'].includes(j.level) ? j.level : 'none';
+    const applied = j.applied === 'rollback' ? 'rollback' : (j.applied ? ver(j.applied) : '');
+    if (level === 'none' && !applied) return null;
+    return { current: ver(j.current), latest: ver(j.latest), level, applied };
+  } catch (e) { return null; }
 }
 
 // ---------- abrir ventana tipo app ----------

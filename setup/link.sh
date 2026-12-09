@@ -9,6 +9,10 @@
 # repo git del proyecto (raíz y repos hijos de primer nivel); `--no-gate` o
 # NO_GATE=1 lo omite.
 #
+# Instala también el hook SessionStart de Claude Code (devpanel arriba + chequeo
+# de actualizaciones) en .claude/settings.local.json, sin tocar lo que ya haya;
+# `--no-session-hook` o NO_SESSION_HOOK=1 lo omite.
+#
 # Correr desde la raíz del proyecto, con tools/dev-toolkit ya presente
 # (clonado o como submodule).
 
@@ -17,7 +21,8 @@ set -e
 for arg in "$@"; do
   case "$arg" in
     --no-gate) NO_GATE=1 ;;
-    *) echo "Error: argumento desconocido '$arg' (único válido: --no-gate)."; exit 2 ;;
+    --no-session-hook) NO_SESSION_HOOK=1 ;;
+    *) echo "Error: argumento desconocido '$arg' (válidos: --no-gate, --no-session-hook)."; exit 2 ;;
   esac
 done
 
@@ -185,6 +190,32 @@ if [ -d "$DEVPANEL_DIR" ] && [ -x "$DEVPANEL_DIR/bin/devpanel" ]; then
     bash "$DEVPANEL_DIR/install.sh" >/dev/null 2>&1 || true
     DEVPANEL_JUST_INSTALLED=1
     echo "     ✓ devpanel instalado."
+  fi
+fi
+
+# ---------- Hook SessionStart de Claude Code (devpanel + actualizaciones) ----------
+# En .claude/settings.local.json (no versionado, por máquina). Idempotente y sin
+# pisar hooks existentes; si el JSON no se puede leer, no lo toca y avisa.
+if [ "${NO_SESSION_HOOK:-0}" != 1 ] && [ -f "$TOOLKIT_DIR/setup/session-start.sh" ]; then
+  if command -v node >/dev/null 2>&1; then
+    mkdir -p .claude
+    SS_MSG="$(node -e '
+      const fs=require("fs"), f=".claude/settings.local.json", mark="dev-toolkit/setup/session-start.sh";
+      let j={};
+      if(fs.existsSync(f)){ try{ j=JSON.parse(fs.readFileSync(f,"utf8")||"{}"); }catch(e){ console.log("ILEGIBLE"); process.exit(0);} }
+      j.hooks=j.hooks||{}; const arr=j.hooks.SessionStart=j.hooks.SessionStart||[];
+      if(JSON.stringify(arr).includes(mark)){ console.log("YA"); process.exit(0); }
+      arr.push({hooks:[{type:"command",command:"bash \"$CLAUDE_PROJECT_DIR/tools/dev-toolkit/setup/session-start.sh\"",timeout:15}]});
+      fs.writeFileSync(f, JSON.stringify(j,null,2)+"\n"); console.log("OK");
+    ' 2>/dev/null || echo ERROR)"
+    case "$SS_MSG" in
+      OK)       echo "  ✓ hook SessionStart instalado en .claude/settings.local.json" ;;
+      YA)       ;;
+      ILEGIBLE) LOCAL_WARNINGS+=(".claude/settings.local.json no es JSON válido: no se instaló el hook SessionStart (devpanel y chequeo de actualizaciones)") ;;
+      *)        LOCAL_WARNINGS+=("no se pudo instalar el hook SessionStart en .claude/settings.local.json") ;;
+    esac
+  else
+    LOCAL_WARNINGS+=("node no está en el PATH: no se instaló el hook SessionStart (devpanel y chequeo de actualizaciones)")
   fi
 fi
 

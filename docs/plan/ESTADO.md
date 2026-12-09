@@ -11,7 +11,7 @@ Se lee primero al iniciar sesión. Una línea por fase. Plan: `docs/plan/PLAN-AD
 | 3 — Standards genéricos nuevos | hecha | 2026-11-07 | `3af598b`..`3723444` | `paginacion-cursor` (cherry-pick de `8096f4a` + validación por tipo y parámetros, cursor sin firma) y `separacion-consulta-presentacion` (SCP-01..04). Modo Consultivo busca standards genéricos. Código nuevo que no cumple un standard: bloquea. Check 7 valida los genéricos. |
 | 4 — `adf.yaml` y perfiles | parcial | 2026-12-09 | `32b78df` | Hecho: `adf.yaml` mínimo (`adf_version`, `proveedores`), validación y check 17. `profiles/flutter.md` y clave `perfiles` (roles móviles genéricos). Pendiente: más perfiles (postgres, vue, angular-ngrx), roles activos, `adf_health_check` sin submodule. |
 | 5 — Comando `adf` y verificación | parcial | 2026-12-09 | (esta rama) | `bin/adf` delgado sobre los scripts existentes. Hecho: `adf check --json`, `new-standard`, hook pre-push (opt-in) y denylist. `adf report` hecho. Además: auto-actualización PATCH/MINOR al iniciar sesión (`8c28706`). |
-| 6 — Validator aislado | pendiente | — | — | — |
+| 6 — Validator aislado | hecha | 2026-12-09 | (rama `feat/validator-package`) | Paquete de entrada por script, regla «sin comando = not_run» en los dos Validators y aviso en `log.sh`. El veredicto se mantiene `approved \| failed \| needs_review` (renombrarlo sería MAJOR). |
 | 7 — Hooks del CLI | pendiente | — | — | Base: 0.6. |
 | 8 — CI y banco de pruebas | parcial | 2026-12-09 | (esta rama) | `ci.yml` (ubuntu y macOS) y `tests/run-all.sh`. Pendiente: Windows, fixtures por topología, shellcheck bloqueante (hecho). |
-| 9 — Documentación y release | pendiente | — | — | — |
+| 9 — Documentación y release | parcial | 2026-12-09 | (rama `feat/docs-release`) | README, `docs/release.md`, `docs/migracion.md`, `release-check.sh`. Pendiente de la persona: tag, repo viejo a privado y luego borrarlo. |

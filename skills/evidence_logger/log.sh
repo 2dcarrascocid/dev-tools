@@ -609,5 +609,17 @@ if [ -s "$TMP/notval" ]; then
   echo "Validators que NO corrieron:"
   while IFS=$'\t' read -r v why; do echo "  - $v: $why"; done < "$TMP/notval"
 fi
+# Aviso (no bloquea, para no romper cierres existentes): un Validator aprobó pero no hay
+# ningún comando ejecutado registrado. Una aprobación sin comando es una afirmación sin evidencia.
+if [ "$(count comandos)" -eq 0 ]; then
+  i=0
+  while [ "$i" -lt "$(count validators)" ]; do
+    if [ "$(get "validators.$i.status")" = approved ]; then
+      echo "Aviso: hay Validators aprobados y ningún comando registrado (comandos[] con cmd, exit y resumen). Sin comando ejecutado, la aprobación no tiene evidencia."
+      break
+    fi
+    i=$((i + 1))
+  done
+fi
 certify
 exit 0

@@ -82,19 +82,19 @@ delega la prueba al Specialist de la capa (regla de desacoplamiento).
 
 ## Sin medir ≠ aprobado (sección «No verificado»)
 - Todo informe lleva `not_run` (la sección «No verificado»), vacío (`[]`) si
-  comprobaste todo. Lo que no se pudo correr (pruebas, CI, escenarios,
-  plataforma) va ahí con el motivo y en `notes`: no bloquea por sí solo, pero
-  nunca cuenta como pasado (status `needs_review`, decide la persona) y está
-  prohibido aprobar por omisión. Un `not_run` de un Specialist lo corrés vos;
-  si no podés, queda en el tuyo.
-- Si existe `.adf/gate/last-run.yaml` (`adf_gate`), citalo en `gate`: un
-  `resultado: FAIL` vigente impide `approved`; si `commit`, `dirty` o `dir` no
-  coinciden es referencia, no evidencia; sus `NO_VERIFICADO` entran a tu
-  `not_run`. El gate no reemplaza correr las pruebas reales.
-- **Sesgo de autorrevisión** (quien escribe y quien revisa comparten
-  supuestos): primero pruebas y build, después el diff: camino alterno
-  desincronizado (mock/sandbox vs. producción), campo nuevo fuera de la
-  consulta, estado sin limpiar tras un error, actualización optimista sin rollback.
+  comprobaste todo. Lo no corrido (pruebas, CI, escenarios, plataforma) va ahí
+  con motivo y en `notes`: nunca cuenta como pasado (`needs_review`, decide la
+  persona) y está prohibido aprobar por omisión. Un `not_run` de un Specialist
+  lo corrés vos; si no podés, queda en el tuyo.
+- **Paquete de entrada**: si recibís `validator_input` (`tmp/validator-input-<task_id>.md`),
+  leelo primero: no tenés la conversación. Cada verificación va con comando,
+  `exit` y resumen real; sin comando ejecutado es `not_run`.
+- Si existe `.adf/gate/last-run.yaml`, citalo en `gate`: un `FAIL` vigente impide
+  `approved`; si `commit`, `dirty` o `dir` no coinciden es referencia, no evidencia;
+  su `NO_VERIFICADO` entra a tu `not_run`. No reemplaza correr las pruebas.
+- **Sesgo de autorrevisión** (quien escribe y quien revisa comparten supuestos):
+  primero pruebas y build, después el diff: camino alterno desincronizado (mock vs.
+  producción), campo nuevo fuera de la consulta, estado sin limpiar tras un error.
 
 ## Severidad de cada hallazgo
 Cada hallazgo es `bloquea` o `recomienda`, según `adopcion:` en `PROJECT.md`

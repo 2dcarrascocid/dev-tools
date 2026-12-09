@@ -144,14 +144,14 @@ en endpoints caros, `rel="noopener noreferrer"` en `target="_blank"`.
 
 ## Sin medir ≠ aprobado (sección «No verificado»)
 - Lo que no se pudo correr (auditoría de dependencias, escáner, checklist
-  móvil por falta de plataforma) va en `not_run` con el motivo. No bloquea
-  por sí solo, pero nunca cuenta como pasado: con algo en `not_run` el
-  status es `needs_review`, nunca `approved`; decide la persona.
-- Un `not_run` de un Specialist lo corrés vos; si tampoco podés, queda en tu
-  `not_run`.
-- Listá cada `not_run` con su motivo en `notes`.
-- Todo informe lleva `not_run` (la sección «No verificado»), vacío (`[]`) si
-  comprobaste todo: está prohibido aprobar por omisión.
+  móvil por falta de plataforma) va en `not_run` con el motivo y en `notes`.
+  No bloquea por sí solo, pero nunca cuenta como pasado: con algo en `not_run`
+  el status es `needs_review`, nunca `approved`; decide la persona. Todo
+  informe lleva `not_run` (vacío `[]` si comprobaste todo). Un `not_run` de un
+  Specialist lo corrés vos; si tampoco podés, queda en el tuyo.
+- **Paquete de entrada**: si recibís `validator_input` (`tmp/validator-input-<task_id>.md`),
+  leelo primero: no tenés la conversación. Cada verificación va con comando,
+  `exit` y resumen real; sin comando ejecutado es `not_run`.
 - Si existe `.adf/gate/last-run.yaml` (puerta `adf_gate`), citalo (`resultado`,
   `mode`, `commit`, `dir`) en `gate`. Un `resultado: FAIL` vigente impide
   `approved`; si `commit`, `dirty` o `dir` no coinciden con lo actual es

@@ -51,6 +51,7 @@ adf $VERSION_FILE — comandos del dev-toolkit
   adf doctor               check + herramientas globales que faltan
   adf profiles             perfiles de stack disponibles y los que declara el proyecto
   adf new-standard <nombre> [--prefijo ABC]   crea un standard desde la plantilla (en standards/ del proyecto)
+  adf report [--json]      números de la evidencia: findings, tareas, not_run, escenarios
   adf denylist             estado de la lista de términos prohibidos (la crea vacía si falta)
   adf gate [--full] [--strict]   puerta determinista: secretos, lint y tests
   adf install-path         enlaza adf en ~/.local/bin para usarlo desde cualquier carpeta
@@ -124,6 +125,8 @@ case "$cmd" in
     if [ -n "$PROJECT" ] && [ -f "$PROJECT/adf.yaml" ] && grep -Eq '^perfiles[[:space:]]*:' "$PROJECT/adf.yaml"; then
       echo "Declarados en adf.yaml:"; adf_yaml_list "$PROJECT/adf.yaml" perfiles | sed 's/^/  - /'
     elif [ -n "$PROJECT" ]; then echo "El proyecto no declara perfiles (flutter se aplica por defecto si hay pubspec.yaml)."; fi ;;
+
+  report)  need_project; bash "$PTOOL/setup/adf-report.sh" "$@" "$PROJECT" ;;
 
   new-standard)
     need_project

@@ -6,6 +6,11 @@ versionado según [`docs/versionado.md`](docs/versionado.md).
 
 ## [Sin publicar]
 
+### Agregado
+- `check-adf.sh --project` (check 18, `setup/verify-evidence.sh`): las certificaciones y la evidencia deben coincidir con git
+  (el `commit` y el `commit_base` existen; `files_touched` tiene historia hasta ese commit) y cada escenario de un standard
+  aplicado está cubierto con un test que lo nombra o fuera con motivo. Una evidencia que no coincide se rechaza.
+
 ## [1.1.0] - 2026-12-09
 
 ### Agregado

@@ -826,6 +826,22 @@ EOE
 fi
 end_check
 
+# ---------- 18. Evidencia y certificaciones contra git ----------
+begin_check "18. Evidencia y certificaciones coinciden con git (commit, files_touched, escenarios)"
+if [ -z "$PROJECT" ]; then
+  skip "solo con --project"
+else
+  VE_OUT="$(bash "$ROOT/setup/verify-evidence.sh" --project "$PROJECT" 2>&1)"
+  while IFS= read -r l; do
+    case "$l" in
+      "  FAIL"*) fail "$(printf '%s' "$l" | sed 's/^  FAIL  *//')" ;;
+      "  ok"*|"  legado"*|"  info"*) note "$(printf '%s' "$l" | sed 's/^  [a-z]*  *//')" ;;
+    esac
+  done <<EOE
+$VE_OUT
+EOE
+fi
+end_check
 
 if [ "$JSON" -eq 1 ]; then
   printf '{"toolkit":"%s","proyecto":%s,"resumen":{"ok":%s,"warn":%s,"fail":%s,"skip":%s},"checks":[%s]}\n' \

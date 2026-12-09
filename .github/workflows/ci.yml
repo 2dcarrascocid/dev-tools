@@ -1,0 +1,40 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pruebas:
+    name: pruebas (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Dependencias de app_documentation
+        run: npm ci --prefix skills/app_documentation/tools --no-audit --no-fund
+      - name: agents/dist coincide con build.sh
+        run: |
+          bash agents/build.sh
+          git diff --exit-code -- agents/dist || { echo "::error::agents/dist no está al día: corre agents/build.sh y commitea"; exit 1; }
+      - name: check-adf (lint del toolkit)
+        run: bash setup/check-adf.sh
+      - name: Pruebas
+        run: bash tests/run-all.sh
+
+  shellcheck:
+    # Informativo hasta la primera corrida en verde; después se quita continue-on-error.
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck (solo errores)
+        run: |
+          git ls-files -z '*.sh' bin/adf | xargs -0 shellcheck -S error

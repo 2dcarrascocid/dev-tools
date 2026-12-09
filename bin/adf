@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+# adf — comando único del toolkit. Envuelve los scripts de setup/ y skills/.
+# Solo bash + git. Ayuda: adf help
+#
+# Encuentra el proyecto subiendo desde el directorio actual hasta una carpeta con
+# tools/dev-toolkit (o el propio repo del toolkit). Si el `adf` que ejecutas no es el
+# del toolkit de ese proyecto (p. ej. un enlace global en ~/.local/bin), le cede el
+# control al del proyecto: cada proyecto usa la versión que tiene fijada.
+
+set -u
+SELF="$0"
+while [ -L "$SELF" ]; do   # resuelve enlaces simbólicos sin readlink -f (macOS)
+  d="$(cd "$(dirname "$SELF")" && pwd)"; SELF="$(readlink "$SELF")"
+  case "$SELF" in /*) ;; *) SELF="$d/$SELF" ;; esac
+done
+TOOLKIT="$(cd "$(dirname "$SELF")/.." && pwd -P)"
+
+# ---- proyecto ----
+find_project() {
+  local d; d="$(pwd -P)"
+  while :; do
+    if [ -d "$d/tools/dev-toolkit/setup" ]; then echo "$d"; return 0; fi
+    if [ -f "$d/setup/check-adf.sh" ] && [ -f "$d/VERSION" ] && [ -d "$d/agents/shared" ]; then echo "$d"; return 0; fi
+    [ "$d" = "/" ] && return 1
+    d="$(dirname "$d")"
+  done
+}
+PROJECT="$(find_project || true)"
+if [ -n "$PROJECT" ]; then
+  if [ -d "$PROJECT/tools/dev-toolkit/setup" ]; then PTOOL="$(cd "$PROJECT/tools/dev-toolkit" && pwd -P)"; else PTOOL="$PROJECT"; fi
+  if [ "$PTOOL" != "$TOOLKIT" ] && [ -x "$PTOOL/bin/adf" ] && [ -z "${ADF_NO_DELEGATE:-}" ]; then
+    ADF_NO_DELEGATE=1 exec "$PTOOL/bin/adf" "$@"
+  fi
+fi
+
+VERSION_FILE="$(tr -d '[:space:]' < "$TOOLKIT/VERSION" 2>/dev/null || echo '?')"
+
+need_project() {
+  [ -n "$PROJECT" ] || { echo "adf: no encuentro un proyecto con tools/dev-toolkit desde $(pwd). Corre 'adf init' en la raíz del proyecto." >&2; exit 1; }
+}
+
+usage() {
+cat <<EOT
+adf $VERSION_FILE — comandos del dev-toolkit
+
+  adf version              versión del toolkit, versión fijada en adf.yaml y novedades
+  adf init [--proveedores a,b]   crea adf.yaml (si no existe) y corre link
+  adf link [--no-gate] [--no-session-hook]   enlaza agentes, skills y hooks
+  adf update [vX.Y.Z] [--main] [--force]     actualiza el toolkit (ver docs/versionado.md)
+  adf check                revisa el setup del proyecto (check-adf.sh --project .)
+  adf doctor               check + herramientas globales que faltan
+  adf gate [--full] [--strict]   puerta determinista: secretos, lint y tests
+  adf install-path         enlaza adf en ~/.local/bin para usarlo desde cualquier carpeta
+  adf help                 esta ayuda
+
+Detalle por comando: adf <comando> --help (donde el script lo soporte).
+EOT
+}
+
+cmd="${1:-help}"; [ $# -gt 0 ] && shift
+
+case "$cmd" in
+  help|-h|--help) usage ;;
+
+  version|--version|-v)
+    echo "dev-toolkit $VERSION_FILE"
+    if [ -n "$PROJECT" ] && [ -f "$PROJECT/adf.yaml" ]; then
+      . "$TOOLKIT/setup/lib-adf.sh"
+      echo "adf.yaml: adf_version = $(adf_version_policy "$PROJECT/adf.yaml")"
+    fi
+    c="${ADF_HOME:-$HOME/.adf}/update-check.json"
+    if [ -f "$c" ]; then
+      lv="$(sed -n 's/.*"level": *"\([a-z]*\)".*/\1/p' "$c" | head -1)"
+      la="$(sed -n 's/.*"latest": *"\([^"]*\)".*/\1/p' "$c" | head -1)"
+      [ -n "$lv" ] && [ "$lv" != none ] && echo "Hay una versión nueva: v$la ($lv). Actualiza con: adf update"
+    fi ;;
+
+  init)
+    need_project
+    provs=""
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --proveedores) provs="${2:-}"; shift 2 ;;
+        *) echo "adf init: argumento desconocido '$1'" >&2; exit 2 ;;
+      esac
+    done
+    if [ -f "$PROJECT/adf.yaml" ]; then
+      echo "adf.yaml ya existe; no se modifica."
+    else
+      cp "$TOOLKIT/templates/adf.yaml.template" "$PROJECT/adf.yaml"
+      if [ -n "$provs" ]; then
+        # reemplaza solo la línea de proveedores
+        awk -v p="[${provs//,/, }]" '/^proveedores:/ { print "proveedores: " p; next } { print }' "$PROJECT/adf.yaml" > "$PROJECT/adf.yaml.tmp" && mv "$PROJECT/adf.yaml.tmp" "$PROJECT/adf.yaml"
+      else
+        # sin --proveedores: se enlazan los cinco (la clave se quita)
+        awk '/^proveedores:/ { next } { print }' "$PROJECT/adf.yaml" > "$PROJECT/adf.yaml.tmp" && mv "$PROJECT/adf.yaml.tmp" "$PROJECT/adf.yaml"
+      fi
+      . "$TOOLKIT/setup/lib-adf.sh"
+      if ! errs="$(adf_yaml_validate "$PROJECT/adf.yaml")"; then
+        echo "adf init: el adf.yaml generado no es válido:" >&2; echo "$errs" | sed 's/^/  - /' >&2
+        rm -f "$PROJECT/adf.yaml"; exit 2
+      fi
+      echo "adf.yaml creado en $PROJECT"
+    fi
+    ( cd "$PROJECT" && bash "$PTOOL/setup/link.sh" ) ;;
+
+  link)    need_project; ( cd "$PROJECT" && bash "$PTOOL/setup/link.sh" "$@" ) ;;
+  update)  need_project; ( cd "$PROJECT" && bash "$PTOOL/setup/update.sh" "$@" ) ;;
+  check)   need_project; ( cd "$PROJECT" && bash "$PTOOL/setup/check-adf.sh" --project . "$@" ) ;;
+
+  doctor)
+    need_project; rc=0
+    ( cd "$PROJECT" && bash "$PTOOL/setup/check-adf.sh" --project . ) || rc=1
+    echo; echo "── Herramientas globales ──"
+    bash "$PTOOL/setup/check-global-tools.sh" || rc=1
+    exit $rc ;;
+
+  gate)    need_project; bash "$PTOOL/skills/adf_gate/adf_gate.sh" "$@" "$PROJECT" ;;
+
+  install-path)
+    dest="${HOME}/.local/bin"; mkdir -p "$dest"
+    ln -sfn "$TOOLKIT/bin/adf" "$dest/adf"
+    echo "Enlace creado: $dest/adf -> $TOOLKIT/bin/adf"
+    case ":$PATH:" in *":$dest:"*) echo "Listo: ya está en tu PATH." ;;
+      *) echo "Agrega a ~/.zshrc o ~/.bashrc:  export PATH=\"\$HOME/.local/bin:\$PATH\"" ;; esac
+    echo "Desde un proyecto, adf usa el del propio tools/dev-toolkit de ese proyecto." ;;
+
+  *) echo "adf: comando desconocido '$cmd'" >&2; echo >&2; usage >&2; exit 2 ;;
+esac

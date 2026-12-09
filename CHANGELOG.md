@@ -6,6 +6,10 @@ versionado según [`docs/versionado.md`](docs/versionado.md).
 
 ## [Sin publicar]
 
+### Agregado
+- `docs/cumplimiento.md` (qué evita cada capa y si depende del modelo) y `docs/gate-ci-proyectos.md`
+  (guía para llevar el gate al pipeline de cada proyecto: GitHub Actions, Azure Pipelines y otras).
+
 ## [1.1.0] - 2026-12-09
 
 ### Agregado

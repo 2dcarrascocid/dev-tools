@@ -46,6 +46,12 @@ bash <toolkit>/skills/adf_gate/adf_gate.sh [--quick|--full] [--strict] [--checks
   `process.env` no es un literal. Nunca imprime el valor, solo
   `archivo:línea  patrón (severidad)`. El historial de git lo revisa
   `secrets_scanner`.
+- **denylist**: términos que no pueden entrar al repo (nombres de proyectos o clientes,
+  dominios internos). La lista vive **fuera del repo** en `~/.config/adf/denylist` (o
+  `$ADF_DENYLIST`; `adf denylist` la crea), uno por línea, `#` comentario, sin distinguir
+  mayúsculas y como texto literal. Revisa contenido y nombre de archivo, informa
+  `archivo:línea` y **nunca repite el término**. Entra sola al gate y al hook cuando
+  el archivo existe; pedida con `--checks denylist` sin archivo da `NO_VERIFICADO`.
 - **lint**: Node. `--quick` usa el `eslint` local sobre los archivos staged
   (sin `npx`, sin red); `--full` corre `npm run lint`.
 - **tests**: `--full` corre `npm test` si es un script real.

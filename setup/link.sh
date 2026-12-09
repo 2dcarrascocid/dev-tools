@@ -9,6 +9,11 @@
 # repo git del proyecto (raíz y repos hijos de primer nivel); `--no-gate` o
 # NO_GATE=1 lo omite.
 #
+# Con `--prepush` (o PREPUSH=1) instala además el hook pre-push (`check-adf.sh --project`,
+# bloquea el push si hay FAIL). Es opt-in a propósito: `link.sh` también lo corre la
+# auto-actualización y un hook que bloquea no debe aparecer solo. Una vez instalado persiste;
+# se quita con install-prepush.sh --uninstall.
+#
 # Instala también el hook SessionStart de Claude Code (devpanel arriba + chequeo
 # de actualizaciones) en .claude/settings.local.json, sin tocar lo que ya haya;
 # `--no-session-hook` o NO_SESSION_HOOK=1 lo omite.
@@ -21,8 +26,9 @@ set -e
 for arg in "$@"; do
   case "$arg" in
     --no-gate) NO_GATE=1 ;;
+    --prepush) PREPUSH=1 ;;
     --no-session-hook) NO_SESSION_HOOK=1 ;;
-    *) echo "Error: argumento desconocido '$arg' (válidos: --no-gate, --no-session-hook)."; exit 2 ;;
+    *) echo "Error: argumento desconocido '$arg' (válidos: --no-gate, --prepush, --no-session-hook)."; exit 2 ;;
   esac
 done
 
@@ -308,6 +314,20 @@ if [ "${NO_GATE:-0}" != "1" ]; then
   done
 fi
 
+# ---------- Hook pre-push (check-adf del proyecto) ----------
+PUSH_REPOS=()
+if [ "${PREPUSH:-0}" = "1" ]; then
+  for r in . */; do
+    r=${r%/}
+    [ -e "$r/.git" ] || continue
+    if bash "$TOOLKIT_DIR/setup/install-prepush.sh" "$r" "$PWD" >/dev/null 2>&1; then
+      PUSH_REPOS+=("$r")
+    else
+      GATE_WARNINGS+=("$r: no se instaló el hook pre-push (¿hook de otro intérprete?): bash $TOOLKIT_DIR/setup/install-prepush.sh $r $PWD")
+    fi
+  done
+fi
+
 echo "Listo. Estructura:"
 echo "  .claude/agents/base    -> agents/dist/claude/ (genérico, actualizable)"
 echo "  .claude/skills/base    -> skills/ (genérico, actualizable)"
@@ -350,6 +370,11 @@ fi
 if [ ${#GATE_REPOS[@]} -gt 0 ]; then
   echo "🔒 Hook pre-commit de adf_gate instalado en: ${GATE_REPOS[*]}"
   echo "   Apagarlo sin editar: ADF_HOOKS=off. Quitarlo: install-gate.sh --uninstall <repo>."
+  echo ""
+fi
+if [ ${#PUSH_REPOS[@]} -gt 0 ]; then
+  echo "🔒 Hook pre-push (check-adf) instalado en: ${PUSH_REPOS[*]}"
+  echo "   Apagarlo sin editar: ADF_HOOKS=off. Quitarlo: install-prepush.sh --uninstall <repo>."
   echo ""
 fi
 if [ ${#GATE_WARNINGS[@]} -gt 0 ]; then

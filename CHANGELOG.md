@@ -6,6 +6,20 @@ versionado según [`docs/versionado.md`](docs/versionado.md).
 
 ## [Sin publicar]
 
+### Agregado
+- `check-adf.sh --json` (y `adf check --json`): un objeto JSON con resumen y detalle por check; mismo
+  código de salida que el texto.
+- Hook pre-push opt-in (`link.sh --prepush`, `setup/install-prepush.sh`): corre `check-adf.sh --project`
+  y bloquea el push si hay FAIL. No pisa hooks existentes; `ADF_HOOKS=off` lo apaga.
+- `adf report [--json]` (`setup/adf-report.sh`): conteos desde la evidencia, sin puntajes: findings
+  abiertos/resueltos/wontfix (y legado), tareas por estado y proporción con `not_run`, escenarios
+  cubiertos sobre definidos por standard, certificaciones y última puerta.
+- `adf new-standard <nombre> [--prefijo ABC]`: crea un standard desde la plantilla (local en un
+  proyecto, genérico dentro del toolkit) y no pisa uno existente.
+- Check `denylist` en `adf_gate` y en el hook pre-commit: rechaza lo staged (contenido y nombre
+  de archivo) que contenga un término de `~/.config/adf/denylist`, sin repetir el término en la
+  salida. `adf denylist` crea y muestra el estado de la lista. Ver `skills/adf_gate/SKILL.md`.
+
 ## [1.0.0] - 2026-12-09
 
 Primera versión etiquetada. Repo nuevo, sin el historial anterior.
@@ -33,7 +47,7 @@ Primera versión etiquetada. Repo nuevo, sin el historial anterior.
   `install-path`). Encuentra el proyecto desde cualquier subcarpeta y, si se invoca un `adf`
   global, cede al del `tools/dev-toolkit` del proyecto.
 - `tests/run-all.sh` y CI en GitHub Actions (ubuntu y macOS): `agents/dist` al día con
-  `build.sh`, `check-adf` y toda la batería de pruebas; `shellcheck` informativo.
+  `build.sh`, `check-adf` y toda la batería de pruebas; `shellcheck` (nivel error) bloqueante.
 - devpanel: muestra «hay vX.Y.Z», «toolkit actualizado a vX.Y.Z» o el aviso de rollback.
 
 ### Cambiado

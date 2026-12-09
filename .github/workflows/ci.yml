@@ -30,9 +30,7 @@ jobs:
         run: bash tests/run-all.sh
 
   shellcheck:
-    # Informativo hasta la primera corrida en verde; después se quita continue-on-error.
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - name: shellcheck (solo errores)

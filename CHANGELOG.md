@@ -6,6 +6,12 @@ versionado según [`docs/versionado.md`](docs/versionado.md).
 
 ## [Sin publicar]
 
+### Agregado
+- Hooks de política para Claude Code y Gemini CLI (`hooks/adf-hook.sh`, `docs/hooks.md`): bloquean
+  escribir credenciales, `agents/dist/` y `tools/dev-toolkit/`; eslint tras editar; `adf check` en verde
+  para cerrar. `link.sh` los fusiona en `.claude/settings.json` y `.gemini/settings.json`
+  (`--no-cli-hooks` los omite). Codex queda pendiente: su documentación no se pudo leer.
+
 ## [1.1.0] - 2026-12-09
 
 ### Agregado

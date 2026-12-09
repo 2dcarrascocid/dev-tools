@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      { "matcher": "Write|Edit|NotebookEdit",
+        "hooks": [ { "type": "command", "command": "bash", "args": ["${CLAUDE_PROJECT_DIR}/tools/dev-toolkit/hooks/adf-hook.sh", "pre-edit"], "timeout": 10, "onFailure": "block" } ] }
+    ],
+    "PostToolUse": [
+      { "matcher": "Write|Edit",
+        "hooks": [ { "type": "command", "command": "bash", "args": ["${CLAUDE_PROJECT_DIR}/tools/dev-toolkit/hooks/adf-hook.sh", "post-edit"], "timeout": 30 } ] }
+    ],
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "bash", "args": ["${CLAUDE_PROJECT_DIR}/tools/dev-toolkit/hooks/adf-hook.sh", "stop"], "timeout": 30 } ] }
+    ]
+  }
+}

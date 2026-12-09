@@ -6,6 +6,10 @@ versionado según [`docs/versionado.md`](docs/versionado.md).
 
 ## [Sin publicar]
 
+## [1.0.0] - 2026-12-09
+
+Primera versión etiquetada. Repo nuevo, sin el historial anterior.
+
 ### Agregado
 - `VERSION`, este `CHANGELOG.md` y la política de versionado.
 - `setup/update.sh [vX.Y.Z] [--main] [--force]`: actualiza a la última versión

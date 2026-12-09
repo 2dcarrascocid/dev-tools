@@ -50,6 +50,7 @@ adf $VERSION_FILE — comandos del dev-toolkit
   adf check                revisa el setup del proyecto (check-adf.sh --project .)
   adf doctor               check + herramientas globales que faltan
   adf profiles             perfiles de stack disponibles y los que declara el proyecto
+  adf denylist             estado de la lista de términos prohibidos (la crea vacía si falta)
   adf gate [--full] [--strict]   puerta determinista: secretos, lint y tests
   adf install-path         enlaza adf en ~/.local/bin para usarlo desde cualquier carpeta
   adf help                 esta ayuda
@@ -122,6 +123,21 @@ case "$cmd" in
     if [ -n "$PROJECT" ] && [ -f "$PROJECT/adf.yaml" ] && grep -Eq '^perfiles[[:space:]]*:' "$PROJECT/adf.yaml"; then
       echo "Declarados en adf.yaml:"; adf_yaml_list "$PROJECT/adf.yaml" perfiles | sed 's/^/  - /'
     elif [ -n "$PROJECT" ]; then echo "El proyecto no declara perfiles (flutter se aplica por defecto si hay pubspec.yaml)."; fi ;;
+
+  denylist)
+    f="${ADF_DENYLIST:-$HOME/.config/adf/denylist}"
+    if [ ! -f "$f" ]; then
+      mkdir -p "$(dirname "$f")" && ( umask 077; cat > "$f" <<'EOD'
+# Términos que no pueden entrar a ningún repo (uno por línea; "#" = comentario).
+# Sin distinguir mayúsculas; son texto literal, no regex. Este archivo vive fuera de los
+# repos y nunca se versiona. Ejemplo: nombres de proyectos o clientes, dominios internos.
+EOD
+      )
+      echo "Creada: $f (vacía). Agrega un término por línea."
+    fi
+    n="$(tr -d '\r' < "$f" | grep -v '^[[:space:]]*#' | grep -v '^[[:space:]]*$' | wc -l | tr -d ' ')"
+    echo "denylist: $f — $n término(s)"
+    echo "Se revisa en cada commit (hook de adf_gate; actualiza el hook con: adf link) y con: adf gate --full" ;;
 
   gate)    need_project; bash "$PTOOL/skills/adf_gate/adf_gate.sh" "$@" "$PROJECT" ;;
 

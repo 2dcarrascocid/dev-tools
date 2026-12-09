@@ -6,6 +6,11 @@ versionado según [`docs/versionado.md`](docs/versionado.md).
 
 ## [Sin publicar]
 
+### Agregado
+- Check `denylist` en `adf_gate` y en el hook pre-commit: rechaza lo staged (contenido y nombre
+  de archivo) que contenga un término de `~/.config/adf/denylist`, sin repetir el término en la
+  salida. `adf denylist` crea y muestra el estado de la lista. Ver `skills/adf_gate/SKILL.md`.
+
 ## [1.0.0] - 2026-12-09
 
 Primera versión etiquetada. Repo nuevo, sin el historial anterior.

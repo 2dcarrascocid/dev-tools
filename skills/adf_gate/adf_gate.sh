@@ -7,7 +7,8 @@
 #   --quick      pre-commit: secretos y lint sobre los archivos staged (por defecto)
 #   --full       secretos + lint + tests sobre todo el árbol (manual o CI)
 #   --strict     NO_VERIFICADO también bloquea (exit 3)
-#   --checks     subconjunto separado por comas: secrets,lint,tests
+#   --checks     subconjunto separado por comas: secrets,denylist,lint,tests
+#                (denylist entra sola si existe ~/.config/adf/denylist o $ADF_DENYLIST)
 #   --no-write   no escribe .adf/gate/last-run.yaml
 #   <dir>        carpeta a revisar (un repo, o una subcarpeta de un monorepo)
 #
@@ -43,9 +44,11 @@ done
 DIR=$(cd "$DIR" && pwd -P)
 if [ -z "$CHECKS" ]; then
   if [ "$MODE" = full ]; then CHECKS="secrets,lint,tests"; else CHECKS="secrets,lint"; fi
+  # La denylist entra sola cuando existe; si falta, no se pide (sin ella no hay nada que revisar).
+  [ -f "${ADF_DENYLIST:-$HOME/.config/adf/denylist}" ] && CHECKS="$CHECKS,denylist"
 fi
 for c in $(echo "$CHECKS" | tr ',' ' '); do
-  case "$c" in secrets|lint|tests) ;; *) echo "Error: check desconocido '$c'."; exit 2 ;; esac
+  case "$c" in secrets|denylist|lint|tests) ;; *) echo "Error: check desconocido '$c'."; exit 2 ;; esac
 done
 want() { case ",$CHECKS," in *",$1,"*) return 0 ;; *) return 1 ;; esac; }
 
@@ -124,14 +127,20 @@ AWK
   tail -n +51 "$TMP/cand" | awk -F'\t' '{ print $1 "  formato-conocido (alta)" }' >> "$TMP/hits"
 }
 
-check_secrets() {
-  local base list n hits f nl skipped by_design
+# Lista de archivos a revisar (compartida por secrets y denylist): en --quick el
+# contenido staged del índice, en --full todo lo versionado y lo nuevo. Se arma una vez.
+# $1 = id del check que reporta si no se puede armar. Deja SCAN_BASE, SCAN_N, SCAN_BY_DESIGN
+# y los archivos $TMP/list (todos) y $TMP/list2 (sin lockfiles, binarios por extensión ni minificados).
+SCAN_READY=0
+build_scan_list() {
+  local base list n f nl by_design
+  [ "$SCAN_READY" = 1 ] && return 0
   nl=$'\n'
   list="$TMP/list"; : > "$list"
   SK_BIG=0; SK_UNREAD=0; SK_NAME=0
   if [ "$MODE" = quick ]; then
     if [ "$IS_GIT" -ne 1 ]; then
-      add secrets NO_VERIFICADO "no es un repo git: --quick necesita archivos staged"; return
+      add "$1" NO_VERIFICADO "no es un repo git: --quick necesita archivos staged"; return 1
     fi
     base="$TMP/staged"; mkdir -p "$base"
     # -z + quotepath=off: nombres con tildes, espacios o saltos de línea sin
@@ -173,6 +182,15 @@ check_secrets() {
   n=$(wc -l < "$list" | tr -d ' ')
   grep -vE '(^|/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml)$|\.min\.(js|css)$|\.(png|jpe?g|gif|ico|pdf|woff2?|ttf|zip)$|(^|/)node_modules/' "$list" > "$TMP/list2"
   by_design=$(( n - $(wc -l < "$TMP/list2" | tr -d ' ') ))
+  SCAN_BASE="$base"; SCAN_N="$n"; SCAN_BY_DESIGN="$by_design"; SCAN_READY=1
+}
+
+check_secrets() {
+  local base list n hits f nl skipped by_design
+  nl=$'\n'
+  list="$TMP/list"
+  build_scan_list secrets || return
+  base="$SCAN_BASE"; n="$SCAN_N"; by_design="$SCAN_BY_DESIGN"
   : > "$TMP/hits"
   if [ ! -f "$PATTERNS" ] || [ ! -f "$PLACEHOLDERS" ]; then
     add secrets NO_VERIFICADO "faltan patterns.txt o placeholders.txt de secrets_scanner"; return
@@ -203,6 +221,37 @@ $(head -20 "$TMP/hits" | sed 's/^/    /')"
     add secrets NO_VERIFICADO "$skipped archivo(s) sin revisar (>1 MiB: $SK_BIG, ilegibles: $SK_UNREAD, nombre con salto de línea: $SK_NAME, binarios: $SK_BIN); sin hallazgos en los $n revisados"
   else
     add secrets PASS "$n archivo(s) listados, $((n - by_design)) escaneados ($by_design omitidos por diseño: lockfiles, binarios, minificados)"
+  fi
+}
+
+# ---------- 1b. denylist (términos que no pueden entrar al repo) ----------
+# Archivo fuera del repo, nunca versionado: ~/.config/adf/denylist (o $ADF_DENYLIST).
+# Un término por línea, "#" = comentario, sin distinguir mayúsculas ni tratarse como
+# regex. Revisa el contenido y el nombre de lo staged (--quick) o de todo (--full).
+# Informa archivo:línea y NUNCA repite el término.
+DENYLIST="${ADF_DENYLIST:-$HOME/.config/adf/denylist}"
+check_denylist() {
+  local terms n nh
+  if [ ! -f "$DENYLIST" ]; then add denylist NO_VERIFICADO "no hay denylist ($DENYLIST)"; return; fi
+  terms="$TMP/deny"
+  tr -d '\r' < "$DENYLIST" | grep -v '^[[:space:]]*#' | grep -v '^[[:space:]]*$' > "$terms"
+  [ -s "$terms" ] || { add denylist NO_VERIFICADO "la denylist está vacía"; return; }
+  build_scan_list denylist || return
+  : > "$TMP/dhits"
+  grep -iF -f "$terms" "$TMP/list" 2>/dev/null | sed 's/$/  (nombre de archivo)/' >> "$TMP/dhits"
+  [ -s "$TMP/list2" ] &&
+    (cd "$SCAN_BASE" && tr '\n' '\0' < "$TMP/list2" | xargs -0 grep -nIiH -F -f "$terms" -- 2>/dev/null) |
+      cut -d: -f1,2 >> "$TMP/dhits"
+  sort -u "$TMP/dhits" -o "$TMP/dhits"
+  nh=$(wc -l < "$TMP/dhits" | tr -d ' ')
+  n=$(wc -l < "$terms" | tr -d ' ')
+  if [ "$nh" -gt 0 ]; then
+    add denylist FAIL "$nh coincidencia(s) con la denylist ($n término(s)); términos no mostrados"
+    EXTRA="$EXTRA
+  Denylist — ubicación:
+$(head -20 "$TMP/dhits" | sed 's/^/    /')"
+  else
+    add denylist PASS "$SCAN_N archivo(s) revisados contra $n término(s)"
   fi
 }
 
@@ -268,6 +317,7 @@ check_tests() {
 }
 
 want secrets && check_secrets
+want denylist && check_denylist
 want lint && check_lint
 want tests && check_tests
 

@@ -84,6 +84,8 @@ if [ "${ADF_HOOKS:-on}" != "off" ]; then
     IFS=$ADF_OLDIFS
     # La raíz va al final: así last-run.yaml refleja el chequeo de secretos de todo lo staged.
     if [ -f "$ADF_TOP/package.json" ]; then ADF_ROOT_CHECKS="secrets,lint"; else ADF_ROOT_CHECKS="secrets"; fi
+    # La denylist (fuera del repo) se revisa solo si existe.
+    if [ -f "${ADF_DENYLIST:-$HOME/.config/adf/denylist}" ]; then ADF_ROOT_CHECKS="$ADF_ROOT_CHECKS,denylist"; fi
     bash "$ADF_GATE" --quick --checks "$ADF_ROOT_CHECKS" "$ADF_TOP" || ADF_RC=1
     if [ "$ADF_RC" -ne 0 ]; then
       echo "adf-gate: commit bloqueado. Corregí lo indicado. Solo excepcional: git commit --no-verify (y registrarlo con evidence_logger)." >&2

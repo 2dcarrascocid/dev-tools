@@ -6,6 +6,8 @@ versionado según [`docs/versionado.md`](docs/versionado.md).
 
 ## [Sin publicar]
 
+## [1.1.0] - 2026-12-09
+
 ### Agregado
 - Documentación de release: `docs/release.md`, `docs/migracion.md` y `setup/release-check.sh`
   (verifica las precondiciones de un tag sin publicar nada); README al día.

@@ -11,7 +11,7 @@ bad() { FAIL=$((FAIL+1)); echo "  FAIL $1"; }
 
 mkproj() {  # $1 = carpeta
   mkdir -p "$1/tools/dev-toolkit"
-  ( cd "$ROOT" && tar cf - agents setup skills bin commands templates VERSION ) | ( cd "$1/tools/dev-toolkit" && tar xf - )
+  ( cd "$ROOT" && tar cf - agents setup skills bin commands templates profiles VERSION ) | ( cd "$1/tools/dev-toolkit" && tar xf - )
   ( cd "$1" && git init -q . )
 }
 P="$W/proj"; mkproj "$P"; ADF="$P/tools/dev-toolkit/bin/adf"
@@ -39,6 +39,11 @@ out="$(cd "$P2" && bash "$P2/tools/dev-toolkit/bin/adf" init --proveedores vim 2
 out="$(cd "$P/src" 2>/dev/null || cd "$P"; mkdir -p "$P/src/a"; cd "$P/src/a" && bash "$ADF" check 2>&1)"
 echo "$out" | grep -q '17\. adf.yaml' && ok "check funciona desde una subcarpeta" || bad "check desde subcarpeta"
 out="$(cd "$P" && bash "$ADF" doctor 2>&1)"; echo "$out" | grep -q 'Herramientas globales' && ok "doctor corre check y herramientas" || bad "doctor"
+
+out="$(cd "$P" && bash "$ADF" profiles 2>&1)"
+echo "$out" | grep -q -- '- flutter' && echo "$out" | grep -q 'no declara perfiles' && ok "profiles lista los disponibles y lo declarado" || bad "profiles ($out)"
+printf 'perfiles: [flutter]\n' >> "$P/adf.yaml"
+out="$(cd "$P" && bash "$ADF" profiles 2>&1)"; echo "$out" | grep -q 'Declarados en adf.yaml' && ok "profiles muestra los declarados" || bad "profiles declarados ($out)"
 
 # delegación: un adf "global" cede al del proyecto
 G="$W/global"; mkproj "$G"; echo "9.9.9" > "$G/tools/dev-toolkit/VERSION"

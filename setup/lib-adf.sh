@@ -10,7 +10,10 @@
 # Sin anidación, sin anclas, sin varias líneas. Nunca va un secreto en este archivo.
 
 ADF_PROVIDERS="claude gemini codex copilot opencode"
-ADF_KEYS="adf_version proveedores"
+ADF_KEYS="adf_version proveedores perfiles"
+# Perfiles disponibles: profiles/*.md del toolkit (junto a setup/).
+ADF_PROFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/profiles"
+adf_profiles_available() { local f; for f in "$ADF_PROFILES_DIR"/*.md; do [ -f "$f" ] && basename "$f" .md; done; }
 
 # adf_yaml_get ARCHIVO CLAVE -> valor escalar (sin comillas ni comentario) o vacío
 adf_yaml_get() {
@@ -70,6 +73,15 @@ adf_yaml_validate() {
       case " $ADF_PROVIDERS " in *" $p "*) ;; *) echo "proveedor desconocido '$p' (válidos: $ADF_PROVIDERS)"; bad=1 ;; esac
     done
     [ "$found" = 1 ] || { echo "proveedores está vacío (bórralo para usar todos)"; bad=1; }
+  fi
+  if grep -Eq '^perfiles[[:space:]]*:' "$f"; then
+    local avail; avail=" $(adf_profiles_available | tr '\n' ' ') "
+    found=0
+    for p in $(adf_yaml_list "$f" perfiles); do
+      found=1
+      case "$avail" in *" $p "*) ;; *) echo "perfil desconocido '$p' (disponibles:$avail)"; bad=1 ;; esac
+    done
+    [ "$found" = 1 ] || { echo "perfiles está vacío (bórralo para no declarar ninguno)"; bad=1; }
   fi
   return $bad
 }

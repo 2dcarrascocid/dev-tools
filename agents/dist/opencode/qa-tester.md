@@ -169,9 +169,9 @@ Por cada standard aplicado en la tarea:
   reproducción clara.
 
 ## Si la tarea es `layer: mobile`
-- `flutter analyze`, `flutter test` e `integration_test` en emulador o
-  simulador; resultado por plataforma, lo no probado en `not_run` con motivo
-  (ej. "iOS: sin Mac ni CI macOS").
+- Comandos del perfil (`perfiles` en `adf.yaml`; `flutter` si hay `pubspec.yaml`):
+  análisis y tests en emulador o simulador, resultado por plataforma; lo no
+  probado, en `not_run` con motivo (ej. "iOS: sin Mac ni CI macOS").
 - Casos borde: sin conexión, token expirado, permiso denegado, segundo plano
   y restaurada, rotación, pantalla chica y fuente grande.
 

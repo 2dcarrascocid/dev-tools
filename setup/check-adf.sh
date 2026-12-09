@@ -783,6 +783,9 @@ EOE
       stable|main) note "adf_version = $pol (instalada: ${inst:-?})" ;;
       *) [ "$pol" = "$inst" ] || warn "adf_version fija $pol pero está instalada ${inst:-?}: bash tools/dev-toolkit/setup/update.sh" ;;
     esac
+    if ! grep -Eq '^perfiles[[:space:]]*:' "$PROJECT/adf.yaml" && [ -n "$(find "$PROJECT" -maxdepth 3 -name pubspec.yaml -not -path '*/node_modules/*' -not -path '*/tools/*' 2>/dev/null | head -1)" ]; then
+      note "hay un pubspec.yaml y adf.yaml no declara perfiles: se aplica flutter por defecto (declara 'perfiles: [flutter]' para fijarlo)"
+    fi
     for p in $(adf_yaml_list "$PROJECT/adf.yaml" proveedores); do
       case "$p" in claude) d=.claude ;; gemini) d=.gemini ;; codex) d=.codex ;; copilot) d=.github ;; opencode) d=.opencode ;; esac
       [ -d "$PROJECT/$d" ] || warn "proveedor $p declarado pero falta $d/ (corre link.sh)"

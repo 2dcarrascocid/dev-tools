@@ -601,11 +601,12 @@ graphify affected "<símbolo>" --graph graphify-out/graph.json  # qué se rompe 
 El path es el mismo para todos los CLIs — no importa con cuál trabajes en un
 momento dado.
 
-## Capa móvil (Flutter, Android + iOS)
+## Capa móvil (Android + iOS)
 
-El rol `mobile-dev` implementa la app de usuario final para Android e iOS con
-Flutter (un solo código Dart): pantallas, widgets, estado, consumo de API,
-permisos y configuración nativa. Es **opcional por proyecto**: solo aplica si
+El rol `mobile-dev` implementa la app de usuario final para Android e iOS:
+pantallas, widgets, estado, consumo de API, permisos y configuración nativa.
+Lo específico de Flutter (comandos, paquetes, archivos) vive en `profiles/flutter.md`
+y se aplica según `perfiles` en `adf.yaml`. Es **opcional por proyecto**: solo aplica si
 `PROJECT.md` declara la capa Mobile.
 
 - **Web y móvil son capas separadas**: `frontend-dev` hace la web y

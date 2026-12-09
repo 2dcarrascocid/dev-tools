@@ -10,3 +10,8 @@ adf_version: stable
 # Proveedores a enlazar con link.sh. Válidos: claude, gemini, codex, copilot, opencode.
 # Si borras la clave, se enlazan los cinco.
 proveedores: [claude]
+
+# Perfiles de stack (profiles/*.md): el «cómo» de una tecnología que aplican los roles.
+# Disponibles: flutter. Si hay un pubspec.yaml y no declaras `perfiles`, se aplica flutter
+# por defecto. Borra la clave si no quieres ninguno.
+# perfiles: [flutter]

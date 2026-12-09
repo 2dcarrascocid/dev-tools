@@ -13,8 +13,8 @@ Antes de un rol genérico, revisá las skills locales (`skills/local/`,
 `.<cli>/skills/local/`): si una coincide, va primero.
 
 - Specialists: `db-architect` (schema, migraciones), `backend-dev` (endpoints,
-  lógica, integraciones), `frontend-dev` (web), `mobile-dev` (Flutter,
-  Android + iOS).
+  lógica, integraciones), `frontend-dev` (web), `mobile-dev` (Android +
+  iOS).
 - Validators: `security-reviewer` (seguridad), `qa-tester` (objetivo, tests,
   casos borde).
 - Skills: `adf_gate` (secretos, lint, tests sin modelos), `evidence_logger`

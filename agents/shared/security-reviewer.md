@@ -160,21 +160,22 @@ en endpoints caros, `rel="noopener noreferrer"` en `target="_blank"`.
 
 ## Si la tarea es `layer: mobile`
 Asumí que el binario es público y desarmable: todo lo que va dentro de la app
-lo puede leer cualquiera. Revisar:
-- Sin secretos en código Dart, `--dart-define`, assets ni configuración
-  nativa (`android/`, `ios/`).
+lo puede leer cualquiera. Perfil: `perfiles` de `adf.yaml` (o `flutter` si hay
+`pubspec.yaml` y no declara ninguno; avísalo en `notes`). Revisar:
+- Sin secretos en el código, la configuración de build, los assets ni la
+  configuración nativa.
 - Almacenamiento sensible solo en Keychain/Keystore; nada sensible en
-  `SharedPreferences`, SQLite sin cifrar ni `print`/`debugPrint`.
+  almacenamiento sin cifrar, bases locales sin cifrar ni logs.
 - OAuth con PKCE por navegador del sistema (no WebView).
 - Validación de deep links (App Links / Universal Links): un deep link nunca
   ejecuta acciones sensibles sin sesión.
 - Solo HTTPS, sin cleartext en producción. Certificate pinning se propone,
   no se exige.
 - Permisos mínimos: cada permiso nuevo tiene que estar justificado.
-- Paquetes nuevos de pub.dev revisados (mantenimiento, permisos que piden,
+- Paquetes nuevos revisados (mantenimiento, permisos que piden,
   vulnerabilidades conocidas).
-- Firma (keystores, certificados, `key.properties`) fuera del repo.
-- `--obfuscate --split-debug-info` en release, si el proyecto lo define.
+- Firma (keystores, certificados) fuera del repo.
+- Ofuscación en release, si el proyecto la define (ver el perfil).
 
 ## Checklist antes de reportar
 - [ ] Checklist OWASP 1–13 respondido con evidencia (o `no aplica` con motivo)

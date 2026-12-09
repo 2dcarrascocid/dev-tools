@@ -26,6 +26,9 @@ Primera versión etiquetada. Repo nuevo, sin el historial anterior.
 - `adf.yaml` (opcional, mínimo): `adf_version` (`stable`, `main` o `X.Y.Z` fija) y
   `proveedores`. `link.sh` enlaza solo los proveedores declarados; `update.sh` y el
   hook respetan la versión fijada; check 17 de `check-adf.sh`. Ver `docs/adf-yaml.md`.
+- `profiles/flutter.md` y la clave `perfiles` de `adf.yaml`: lo específico de Flutter sale de los
+  roles. Sin `perfiles` y con `pubspec.yaml` se aplica `flutter` por defecto (mismo comportamiento
+  que antes). `adf profiles` los lista.
 - `bin/adf`: comando único (`version`, `init`, `link`, `update`, `check`, `doctor`, `gate`,
   `install-path`). Encuentra el proyecto desde cualquier subcarpeta y, si se invoca un `adf`
   global, cede al del `tools/dev-toolkit` del proyecto.
@@ -34,6 +37,8 @@ Primera versión etiquetada. Repo nuevo, sin el historial anterior.
 - devpanel: muestra «hay vX.Y.Z», «toolkit actualizado a vX.Y.Z» o el aviso de rollback.
 
 ### Cambiado
+- `mobile-dev`, `security-reviewer` y `qa-tester` quedan genéricos para cualquier app móvil;
+  el «cómo» de Flutter (paquetes, comandos, archivos) está en `profiles/flutter.md`.
 - `update.sh` se ejecuta como función para no romperse cuando el `checkout`
   reemplaza el propio archivo.
 

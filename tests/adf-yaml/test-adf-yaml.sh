@@ -33,12 +33,15 @@ v 'adf_vesion: 1.0.0\n' | grep -q "clave desconocida 'adf_vesion'" && ok "clave 
 v 'adf_version: latest\n' | grep -q "inválida" && ok "versión inválida" || bad "versión inválida"
 v 'proveedores: [claude, vim]\n' | grep -q "proveedor desconocido 'vim'" && ok "proveedor desconocido" || bad "proveedor desconocido"
 v 'proveedores: []\n' | grep -q "vacío" && ok "proveedores vacío" || bad "proveedores vacío"
+eq "perfil válido" "" "$(v 'perfiles: [flutter]\n')"
+v 'perfiles: [rust]\n' | grep -q "perfil desconocido 'rust'" && ok "perfil desconocido" || bad "perfil desconocido"
+v 'perfiles: []\n' | grep -q "perfiles está vacío" && ok "perfiles vacío" || bad "perfiles vacío"
 v 'adf_version:\t1.0.0\n' | grep -q "tabuladores" && ok "tabuladores" || bad "tabuladores"
 
 # ---------- link.sh filtra proveedores ----------
 mkproj() {
   mkdir -p "$1/tools/dev-toolkit"
-  ( cd "$ROOT" && tar cf - agents setup skills/*/SKILL.md commands templates ) | ( cd "$1/tools/dev-toolkit" && tar xf - )
+  ( cd "$ROOT" && tar cf - agents setup skills/*/SKILL.md commands templates profiles ) | ( cd "$1/tools/dev-toolkit" && tar xf - )
   ( cd "$1" && git init -q . )
 }
 P="$W/p1"; mkproj "$P"; printf 'proveedores: [claude]\n' > "$P/adf.yaml"

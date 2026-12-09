@@ -1,0 +1,25 @@
+---
+id: FND-{{NNN}}                       # correlativo por repo: mayor FND- de .adf/findings/ + 1 (F-AAAAMMDD-HHMMSS = legado)
+task_id: {{TASK_ID}}                  # evidencia en .claude/evidence/<task-id>/
+descripcion: {{UNA_LINEA}}            # qué falla, en una línea
+severidad: {{SEVERIDAD}}              # critical | high | medium | low
+status: open                          # open | resolved | wontfix — explícito, nunca inferido
+prueba_regresion: {{RUTA_EXACTA_DEL_TEST}}   # relativa al repo; falla antes del fix, pasa después; el nombre o descripción del test lleva el id
+test_result: null                     # obligatorio si resolved: "<comando> — falla antes: sí, pasa después: sí (<fecha>)"
+motivo: null                          # obligatorio si wontfix (lo decide el humano; el test queda skip con id y motivo)
+candidato_standard: no                # si | no — si: el patrón ya apareció en otro finding
+---
+
+# {{TITULO_CORTO_DEL_BUG}}
+
+_Finding ADF. Vive en `.adf/findings/<id>.md` del repo donde está el bug (en
+topología B, el repo hijo, nunca la raíz sin git)._
+
+## Síntoma
+{{QUE_SE_OBSERVA_Y_COMO_SE_REPRODUCE}}
+
+## Causa raíz
+{{POR_QUE_PASA}}
+
+## Corrección
+{{QUE_SE_CAMBIO_Y_DONDE}}

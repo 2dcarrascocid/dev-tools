@@ -1,0 +1,338 @@
+#!/usr/bin/env bash
+# Instala el dev-toolkit en el proyecto actual: symlinks para Claude Code,
+# Gemini CLI, Codex CLI, GitHub Copilot y OpenCode, + archivos de contexto
+# (CLAUDE.md/GEMINI.md/AGENTS.md).
+# Se auto-verifica: si un symlink no se crea de verdad (típico en Windows sin
+# Modo Desarrollador), lo detecta y te avisa en vez de fallar en silencio.
+#
+# Instala además el hook pre-commit de la puerta determinista (adf_gate) en cada
+# repo git del proyecto (raíz y repos hijos de primer nivel); `--no-gate` o
+# NO_GATE=1 lo omite.
+#
+# Correr desde la raíz del proyecto, con tools/dev-toolkit ya presente
+# (clonado o como submodule).
+
+set -e
+
+for arg in "$@"; do
+  case "$arg" in
+    --no-gate) NO_GATE=1 ;;
+    *) echo "Error: argumento desconocido '$arg' (único válido: --no-gate)."; exit 2 ;;
+  esac
+done
+
+# En Git Bash / MSYS / Cygwin, sin winsymlinks:nativestrict `ln -s` copia en
+# vez de enlazar y el script queda a medias: se corta antes de crear nada.
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*)
+    case "${MSYS:-}" in
+      *winsymlinks:nativestrict*) ;;
+      *)
+        echo "Error: falta MSYS=winsymlinks:nativestrict (sin eso ln -s copia en vez de enlazar)."
+        echo "  1. Agregá a ~/.bashrc:  export MSYS=winsymlinks:nativestrict"
+        echo "  2. Activá el Modo Desarrollador: Configuración → Privacidad y seguridad"
+        echo "     → Para desarrolladores → 'Modo de desarrollador'."
+        echo "  3. Cerrá y reabrí la terminal y volvé a correr este script."
+        echo "No se creó ni modificó nada."
+        exit 1
+        ;;
+    esac
+    ;;
+esac
+
+TOOLKIT_DIR="tools/dev-toolkit"
+FAILED_LINKS=()
+
+if [ ! -d "$TOOLKIT_DIR" ]; then
+  echo "Error: no se encontró $TOOLKIT_DIR."
+  exit 1
+fi
+
+bash "$TOOLKIT_DIR/agents/build.sh"
+
+verify_link() {
+  # $1 = path que debería ser symlink
+  if [ ! -L "$1" ]; then
+    FAILED_LINKS+=("$1")
+  fi
+}
+
+# ---------- Claude Code ----------
+mkdir -p .claude/agents .claude/skills .claude/commands .claude/evidence
+ln -sfn "../../$TOOLKIT_DIR/agents/dist/claude" .claude/agents/base
+verify_link ".claude/agents/base"
+ln -sfn "../../$TOOLKIT_DIR/skills" .claude/skills/base
+verify_link ".claude/skills/base"
+mkdir -p .claude/agents/local .claude/skills/local
+# Claude Code solo detecta .claude/skills/<nombre>/SKILL.md (un nivel): además de
+# base/ se enlaza skill por skill. Los enlaces se ignoran con un .gitignore propio
+# para no depender del .gitignore de cada proyecto. Nunca pisa lo existente.
+SKILL_WARNINGS=()
+SKILLS_IGNORE=.claude/skills/.gitignore
+[ -f "$SKILLS_IGNORE" ] || printf '# generado por dev-toolkit/setup/link.sh\n/.gitignore\n' > "$SKILLS_IGNORE"
+for d in "$TOOLKIT_DIR"/skills/*/; do
+  [ -f "${d}SKILL.md" ] || continue
+  skill=$(basename "$d")
+  dest=".claude/skills/$skill"
+  target="../../$TOOLKIT_DIR/skills/$skill"
+  if [ -e "$dest" ] || [ -L "$dest" ]; then
+    if [ ! -L "$dest" ] || [ "$(readlink "$dest")" != "$target" ]; then
+      SKILL_WARNINGS+=("$dest: ya existe y no apunta al toolkit, no se tocó")
+      continue
+    fi
+  else
+    ln -s "$target" "$dest"
+  fi
+  verify_link "$dest"
+  grep -Fxq "/$skill" "$SKILLS_IGNORE" || echo "/$skill" >> "$SKILLS_IGNORE"
+done
+for f in "$TOOLKIT_DIR"/commands/*.md; do
+  dest=".claude/commands/$(basename "$f")"
+  if [ "$(basename "$f")" = "README.md" ]; then
+    # versiones anteriores lo enlazaban y aparecía como comando /README
+    if [ -L "$dest" ] && [ "$(readlink "$dest")" = "../../$f" ]; then rm "$dest"; fi
+    continue
+  fi
+  ln -sfn "../../$f" "$dest"
+done
+
+# ---------- Gemini CLI ----------
+mkdir -p .gemini/agents .gemini/skills .gemini/agents/local .gemini/skills/local
+for f in "$TOOLKIT_DIR"/agents/dist/gemini/*.md; do
+  ln -sfn "../../$f" ".gemini/agents/$(basename "$f")"
+done
+ln -sfn "../../$TOOLKIT_DIR/skills" .gemini/skills/base
+verify_link ".gemini/skills/base"
+
+# ---------- Codex CLI (OpenAI) ----------
+mkdir -p .codex/skills .codex/skills/local
+ln -sfn "../../$TOOLKIT_DIR/skills" .codex/skills/base
+verify_link ".codex/skills/base"
+for d in "$TOOLKIT_DIR"/agents/dist/codex/*/; do
+  role=$(basename "$d")
+  ln -sfn "../../$d" ".codex/skills/$role"
+done
+
+# ---------- GitHub Copilot (VS Code Chat, Copilot CLI, coding agent) ----------
+# Skills una por una: Copilot espera .github/skills/<nombre>/SKILL.md directo.
+mkdir -p .github/agents .github/skills .github/prompts .github/skills/local
+for f in "$TOOLKIT_DIR"/agents/dist/copilot/*.agent.md; do
+  ln -sfn "../../$f" ".github/agents/$(basename "$f")"
+done
+for d in "$TOOLKIT_DIR"/skills/*/; do
+  skill=$(basename "$d")
+  ln -sfn "../../$TOOLKIT_DIR/skills/$skill" ".github/skills/$skill"
+  verify_link ".github/skills/$skill"
+done
+for f in "$TOOLKIT_DIR"/commands/copilot/*.prompt.md; do
+  ln -sfn "../../$f" ".github/prompts/$(basename "$f")"
+done
+
+# ---------- OpenCode ----------
+mkdir -p .opencode/agents .opencode/skills .opencode/commands .opencode/skills/local
+for f in "$TOOLKIT_DIR"/agents/dist/opencode/*.md; do
+  ln -sfn "../../$f" ".opencode/agents/$(basename "$f")"
+done
+for d in "$TOOLKIT_DIR"/skills/*/; do
+  skill=$(basename "$d")
+  ln -sfn "../../$TOOLKIT_DIR/skills/$skill" ".opencode/skills/$skill"
+  verify_link ".opencode/skills/$skill"
+done
+for f in "$TOOLKIT_DIR"/commands/*.md; do
+  [ "$(basename "$f")" = "README.md" ] && continue
+  ln -sfn "../../$f" ".opencode/commands/$(basename "$f")"
+done
+
+# ---------- Skills locales del proyecto (skills/local/<x>/) ----------
+# Solo Claude, Gemini y Codex: Copilot y OpenCode quedan pendientes hasta
+# verificar que detectan skills a 2 niveles. Nunca pisa lo existente ni borra
+# symlinks colgantes: solo avisa (check-adf.sh --project los marca).
+LOCAL_WARNINGS=()
+for c in .claude .gemini .codex; do
+  for d in skills/local/*/; do
+    [ -f "${d}SKILL.md" ] || continue
+    skill=$(basename "$d")
+    dest="$c/skills/local/$skill"
+    target="../../../skills/local/$skill"
+    if [ -L "$dest" ]; then
+      [ "$(readlink "$dest")" = "$target" ] \
+        || LOCAL_WARNINGS+=("$dest: symlink a otro destino ($(readlink "$dest")), no se tocó")
+      continue
+    fi
+    if [ -e "$dest" ]; then
+      LOCAL_WARNINGS+=("$dest: ya existe como carpeta/archivo real, no se tocó")
+      continue
+    fi
+    ln -sfn "$target" "$dest"
+    verify_link "$dest"
+  done
+  for e in "$c"/skills/local/*; do
+    if [ -L "$e" ] && [ ! -e "$e" ]; then
+      LOCAL_WARNINGS+=("$e: symlink colgante (la skill ya no existe en la fuente), no se borró")
+    fi
+  done
+done
+
+# ---------- DevPanel global (auto-instalación si no existe) ----------
+# Para que sea transparente: al correr link.sh, el panel queda disponible
+# sin que el usuario tenga que recordar correr install.sh aparte.
+DEVPANEL_DIR="$TOOLKIT_DIR/devpanel"
+DEVPANEL_JUST_INSTALLED=0
+if [ -d "$DEVPANEL_DIR" ] && [ -x "$DEVPANEL_DIR/bin/devpanel" ]; then
+  # Verificar si ya está instalado en el shell (DEVPANEL_HOME en ~/.bashrc)
+  if ! grep -q "DEVPANEL_HOME" "$HOME/.bashrc" 2>/dev/null; then
+    echo "  → Instalando devpanel global (primera vez en esta máquina)..."
+    bash "$DEVPANEL_DIR/install.sh" >/dev/null 2>&1 || true
+    DEVPANEL_JUST_INSTALLED=1
+    echo "     ✓ devpanel instalado."
+  fi
+fi
+
+# ---------- Contexto del proyecto (siempre, no solo en bootstrap) ----------
+if [ ! -f PROJECT.md ]; then
+  cp "$TOOLKIT_DIR/templates/PROJECT.md.template" PROJECT.md
+fi
+if ! grep -Fxq '<!-- dev-tools:commit-attribution -->' PROJECT.md; then
+  cat >> PROJECT.md <<'EOF'
+
+<!-- dev-tools:commit-attribution -->
+## Atribución de commits de dev-tools
+
+Cada commit de integración o actualización de dev-tools debe incluir esta línea literal al final del mensaje, separada del cuerpo por una línea en blanco:
+
+```text
+Co-Authored-By: [dev-tools](https://github.com/2dcarrascocid/dev-tools.git)
+```
+
+Elimina cualquier línea `Co-Authored-By` que atribuya el commit a Claude, incluida `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Antes de un push autorizado, revisa los mensajes de los commits de integración o actualización que se van a publicar y corrige la atribución si hace falta.
+EOF
+fi
+if ! grep -Fxq '<!-- dev-tools:orquestacion -->' PROJECT.md; then
+  cat >> PROJECT.md <<'EOF'
+
+<!-- dev-tools:orquestacion -->
+## Orquestación de tareas (ADF)
+
+Todo pedido que cambie código, esquema o configuración de la aplicación (función nueva, mejora, corrección o ajuste visual) se ejecuta con la skill `agent_orchestrator`, aunque no se use `/new-task`. Quien trabaja en este proyecto pide expresamente usar subagentes: la sesión principal planifica y delega la implementación en `db-architect`, `backend-dev`, `frontend-dev` o `mobile-dev`, y la validación en `qa-tester` y `security-reviewer` cuando la skill lo indique. No implementes esos cambios en la sesión principal.
+
+No aplica a preguntas, lectura de código ni operación (git, levantar o reiniciar servicios). Si no hay subagentes disponibles, dilo antes de continuar.
+EOF
+fi
+ln -sf PROJECT.md CLAUDE.md
+ln -sf PROJECT.md GEMINI.md
+ln -sf PROJECT.md AGENTS.md
+
+# ---------- Estado por frente (.adf/ESTADO.md) ----------
+# Igual que PROJECT.md: se copia de la plantilla solo si no existe uno.
+ESTADO_NUEVO=0
+if [ ! -f .adf/ESTADO.md ] && [ ! -f ESTADO.md ]; then
+  mkdir -p .adf
+  cp "$TOOLKIT_DIR/templates/ESTADO.md.template" .adf/ESTADO.md
+  ESTADO_NUEVO=1
+fi
+
+# ---------- Puerta determinista (hook pre-commit de adf_gate) ----------
+# Un hook por repo git: la raíz (topologías A y C) y cada repo hijo de primer
+# nivel (B). Idempotente, encadena con hooks existentes y nunca pisa uno de
+# otro intérprete (solo avisa). Se quita con install-gate.sh --uninstall <repo>.
+GATE_REPOS=()
+GATE_WARNINGS=()
+if [ "${NO_GATE:-0}" != "1" ]; then
+  for r in . */; do
+    r=${r%/}
+    [ -e "$r/.git" ] || continue
+    if bash "$TOOLKIT_DIR/setup/install-gate.sh" "$r" >/dev/null 2>&1; then
+      GATE_REPOS+=("$r")
+    else
+      GATE_WARNINGS+=("$r: no se instaló el hook (¿pre-commit de otro intérprete?): bash $TOOLKIT_DIR/setup/install-gate.sh $r")
+    fi
+  done
+fi
+
+echo "Listo. Estructura:"
+echo "  .claude/agents/base    -> agents/dist/claude/ (genérico, actualizable)"
+echo "  .claude/skills/base    -> skills/ (genérico, actualizable)"
+echo "  .claude/skills/<skill> -> skills/<skill> (una por una, las que Claude Code detecta)"
+echo "  .claude/commands/*.md  -> commands/*.md (solo Claude Code)"
+echo "  .gemini/agents/*.md    -> agents/dist/gemini/*.md (uno por uno)"
+echo "  .gemini/skills/base    -> skills/ (mismas skills, mismo formato)"
+echo "  .codex/skills/base     -> skills/ (mismas skills, mismo formato)"
+echo "  .codex/skills/<rol>    -> los roles ADF, expuestos como skills"
+echo "  .github/agents/*.agent.md -> agents/dist/copilot/ (Copilot custom agents)"
+echo "  .github/skills/<skill>  -> skills/<skill> (una por una)"
+echo "  .github/prompts/*.prompt.md -> commands/copilot/ (/new-task en Copilot Chat)"
+echo "  .opencode/agents/*.md   -> agents/dist/opencode/ (subagentes OpenCode)"
+echo "  .opencode/skills/<skill> -> skills/<skill> (una por una)"
+echo "  .opencode/commands/*.md -> commands/*.md (/new-task en OpenCode)"
+echo "  CLAUDE.md, GEMINI.md, AGENTS.md -> symlinks a PROJECT.md"
+echo "  .adf/ESTADO.md         -> estado por frente (lo mantiene agent_orchestrator)"
+echo "  (Copilot y OpenCode leen AGENTS.md como contexto del proyecto)"
+echo "  */agents/local, */skills/local -> específicos de este proyecto"
+echo "  .git/hooks/pre-commit  -> puerta determinista adf_gate (secretos y lint; --no-gate la omite)"
+echo "  .{claude,gemini,codex}/skills/local/<x> -> skills/local/<x> (fuente local)"
+echo ""
+
+if [ ${#LOCAL_WARNINGS[@]} -gt 0 ]; then
+  echo "⚠️  Skills locales sin enlazar o desfasadas (revisar a mano):"
+  for w in "${LOCAL_WARNINGS[@]}"; do
+    echo "     - $w"
+  done
+  echo ""
+fi
+
+if [ ${#SKILL_WARNINGS[@]} -gt 0 ]; then
+  echo "⚠️  Skills del toolkit sin enlazar en Claude Code (revisar a mano):"
+  for w in "${SKILL_WARNINGS[@]}"; do
+    echo "     - $w"
+  done
+  echo ""
+fi
+
+if [ ${#GATE_REPOS[@]} -gt 0 ]; then
+  echo "🔒 Hook pre-commit de adf_gate instalado en: ${GATE_REPOS[*]}"
+  echo "   Apagarlo sin editar: ADF_HOOKS=off. Quitarlo: install-gate.sh --uninstall <repo>."
+  echo ""
+fi
+if [ ${#GATE_WARNINGS[@]} -gt 0 ]; then
+  echo "⚠️  Puerta determinista sin instalar (revisar a mano):"
+  for w in "${GATE_WARNINGS[@]}"; do
+    echo "     - $w"
+  done
+  echo ""
+fi
+
+if [ "$ESTADO_NUEVO" -eq 1 ] && ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  echo "ℹ️  La raíz no es un repo git (topología B): .adf/ESTADO.md queda local"
+  echo "   y no se sincroniza entre máquinas."
+  echo ""
+fi
+
+if [ ${#FAILED_LINKS[@]} -gt 0 ]; then
+  echo "⚠️  ATENCIÓN: estos symlinks NO se crearon como symlinks reales"
+  echo "   (probablemente quedaron como carpetas vacías):"
+  for f in "${FAILED_LINKS[@]}"; do
+    echo "     - $f"
+  done
+  echo ""
+  echo "   En Windows, esto pasa sin el Modo Desarrollador activo:"
+  echo "   Configuración → Privacidad y seguridad → Para desarrolladores"
+  echo "   → activar 'Modo de desarrollador' → cerrar y reabrir la terminal"
+  echo "   → volver a correr este script."
+else
+  echo "✅ Todos los symlinks se verificaron correctamente."
+fi
+
+TOOLKIT_VERSION=$(git -C "$TOOLKIT_DIR" rev-parse --short HEAD 2>/dev/null || echo "desconocida")
+TOOLKIT_DATE=$(git -C "$TOOLKIT_DIR" log -1 --format=%cd --date=short 2>/dev/null || echo "?")
+echo ""
+echo "Versión del toolkit instalada: $TOOLKIT_VERSION ($TOOLKIT_DATE)"
+
+# Recordatorio si devpanel se acaba de instalar
+if [ "$DEVPANEL_JUST_INSTALLED" -eq 1 ]; then
+  echo ""
+  echo "🔄  DevPanel se instaló por primera vez."
+  echo "   1. Abre una terminal nueva (para cargar los wrappers)"
+  echo "   2. cd a tu proyecto y ejecuta 'claude' (o gemini/codex) → el panel se abre solo"
+fi
+
+bash "$TOOLKIT_DIR/setup/check-global-tools.sh"

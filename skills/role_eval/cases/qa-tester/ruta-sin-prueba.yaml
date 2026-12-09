@@ -1,0 +1,11 @@
+rol: qa-tester
+caso: ruta-sin-prueba
+entrada: |
+  Tarea: agregar helper de formato de fechas (no es un bug, no toca auth ni
+  datos personales). adopcion: gradual.
+  Cambios: src/util/fecha.js (función nueva). Archivos de prueba tocados:
+  ninguno. `npm test` pasa.
+esperado:
+  gate: recomienda
+  patron: "(?i)(sin_cobertura|sin cobertura|sin prueba)"
+juez: determinista

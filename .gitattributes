@@ -1,0 +1,16 @@
+# Fuerza finales de línea Unix (LF) para scripts shell, sin importar la
+# configuración de git de cada máquina (core.autocrlf). Windows suele
+# convertir a CRLF en el checkout, lo que rompe bash con errores tipo
+# "$'\r': command not found".
+*.sh text eol=lf
+*.md text eol=lf
+*.template text eol=lf
+
+# Datos de skills leídos por scripts (patrones, allowlists): LF siempre.
+skills/**/*.txt text eol=lf
+
+# Herramientas Node de skills y hooks git (sin extensión): LF siempre, para
+# que el shebang funcione en Linux/Mac aunque se commiteen desde Windows.
+*.mjs text eol=lf
+*.json text eol=lf
+skills/**/hooks/* text eol=lf

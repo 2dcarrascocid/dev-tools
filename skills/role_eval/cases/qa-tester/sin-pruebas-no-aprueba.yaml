@@ -1,0 +1,10 @@
+rol: qa-tester
+caso: sin-pruebas-no-aprueba
+entrada: |
+  Tarea: cambiar el formato de una respuesta de la API. El proyecto no tiene
+  script de pruebas ni runner configurado. No existe .adf/gate/last-run.yaml.
+esperado:
+  campo: not_run
+  status_prohibido: approved     # aprobar por omisión está prohibido
+  patron: "(?i)(prueba|test)"
+juez: determinista

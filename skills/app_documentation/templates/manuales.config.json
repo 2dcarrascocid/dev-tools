@@ -1,0 +1,36 @@
+{
+  "marca": {
+    "organizacion": "<Nombre de la organización>",
+    "aplicacion": "<Nombre de la aplicación>",
+    "logo": "img/marca/logo.png",
+    "papel": "carta",
+    "clasificacion": "Uso interno",
+    "fuentes": { "titulos": "<Fuente de títulos del sitio>", "cuerpo": "<Fuente de texto del sitio>", "codigo": "Consolas" },
+    "colores": { "primario": "1F4E79", "secundario": "2E75B6", "texto": "222222" },
+    "archivos_fuente": [],
+    "origen": { "fuentes": "<archivo:línea donde se detectó>", "logo": "<ruta original del logo>" }
+  },
+  "capturas": {
+    "url_base_env": "DOCS_APP_URL",
+    "viewport": { "width": 1366, "height": 768 },
+    "ocultar": ["[data-pii]"],
+    "disparadores": ["src/**", "app/**", "pages/**", "components/**"],
+    "perfiles": {
+      "<perfil>": {
+        "usuario_env": "DOCS_USER_<PERFIL>",
+        "clave_env": "DOCS_PASS_<PERFIL>",
+        "login": { "url": "/login", "usuario": "input[type=email]", "clave": "input[type=password]", "enviar": "button[type=submit]", "esperar_url": "**/dashboard**" }
+      }
+    },
+    "pantallas": [
+      { "id": "<perfil>/login", "perfil": null, "url": "/login", "esperar": "form" },
+      { "id": "<perfil>/<tarea>", "perfil": "<perfil>", "url": "/<ruta>", "esperar": "main", "resaltar": ["<selector del botón>"], "elemento": null, "pagina_completa": false, "fuentes": ["src/<ruta>/**"] }
+    ]
+  },
+  "push": {
+    "modo": "bloquear",
+    "ignorar": ["docs/**", "tests/**", "**/*.test.*", "**/*.spec.*", ".adf/**", ".claude/**", ".github/**", "*.md"],
+    "regenerar_word": true,
+    "regenerar_capturas": true
+  }
+}

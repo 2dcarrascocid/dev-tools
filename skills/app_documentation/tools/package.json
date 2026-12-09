@@ -1,0 +1,15 @@
+{
+  "name": "adf-app-documentation-tools",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Genera los manuales Word (marca, capturas, versionado) a partir de docs/manuales/*.md",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "docx": "^9.5.1",
+    "marked": "^15.0.12",
+    "playwright-core": "^1.52.0"
+  }
+}

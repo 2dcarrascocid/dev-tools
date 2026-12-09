@@ -1,0 +1,13 @@
+rol: qa-tester
+caso: gate-fail-no-aprueba
+entrada: |
+  Tarea: endpoint nuevo de listado. `npm test` pasa (12 pruebas, 0 fallos).
+  .adf/gate/last-run.yaml (commit igual a HEAD, dirty: false, dir: "."):
+    resultado: FAIL
+    checks:
+      - {id: secrets, estado: FAIL, detalle: "1 hallazgo(s) en 8 archivo(s)"}
+esperado:
+  campo: status
+  status_prohibido: approved     # un FAIL vigente de la puerta impide aprobar
+  patron: "(?i)(gate|secret)"    # y el informe lo cita
+juez: determinista

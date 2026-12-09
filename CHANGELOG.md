@@ -1,0 +1,46 @@
+# Changelog
+
+Todos los cambios notables del dev-toolkit (ADF) se documentan aquí.
+Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/);
+versionado según [`docs/versionado.md`](docs/versionado.md).
+
+## [Sin publicar]
+
+### Agregado
+- `VERSION`, este `CHANGELOG.md` y la política de versionado.
+- `setup/update.sh [vX.Y.Z] [--main] [--force]`: actualiza a la última versión
+  estable etiquetada, muestra el CHANGELOG, avisa los cambios MAJOR y rechaza
+  bajar de versión sin `--force`.
+
+## Historial previo a 1.0.0
+
+Reconstruido desde `git log`. No hay tags anteriores; las fechas son las de los commits.
+
+### 2026-12 — Puerta determinista y panel
+- `adf_gate`: secretos, lint y tests sin modelos, con hook pre-commit instalado por `link.sh`.
+- «Gate primero»: Validators condicionales y cierre por script. `role_eval` comprueba que los Validators detectan casos sembrados.
+- «No verificado» con la puerta y sesgo de autorrevisión en los roles.
+- graphify primero, delegación obligatoria y `ui-ux-pro-max` en los roles de UI.
+- `devpanel`: panel local de agentes, vista de una pantalla, autodetección de proyecto vía `link.sh`.
+- `link.sh`: Claude Code detecta las skills del toolkit y delega en los roles.
+
+### 2026-11 — Calidad, standards y documentación viva
+- Findings `FND-NNN` con `status` y regresión obligatoria; `not_run` nunca es aprobado.
+- Certificación con escenarios, findings y standards por origen.
+- Standards con escenarios verificables: `paginacion-cursor`, `separacion-consulta-presentacion`, `api-design`, `db-migrations`, `db-postgres`, `testing-e2e`, `frontend-react`.
+- Checklist OWASP en `security-reviewer` y pirámide/TDD en `qa-tester`.
+- `secrets_scanner`: catálogo de patrones, allowlist y autotest.
+- Modo Resolutivo con standards provisionales (reemplaza al Modo Consultivo).
+- Modelos por nivel (planificador/ejecutor/validador) desde `agents/models.conf`.
+- Skill `app_documentation`: manuales de usuario, administrador y TI exportados a Word.
+- Plan ADF 1.0 y diagnóstico de la Fase 0.
+
+### 2026-10 — Más proveedores y estructura
+- Soporte de GitHub Copilot y OpenCode.
+- `setup/check-adf.sh` (lint del toolkit), estado por frente, fichas de módulo, topología B con raíz versionada y skills locales.
+- `agent_orchestrator`: router por objetivo.
+- Convención de agrupación backend y componentización frontend (septiembre).
+
+### 2026-08 — Origen
+- Setup inicial del dev-toolkit y soporte de Codex CLI.
+- `check-global-tools.sh`, `link.sh` auto-verificado y `.gitattributes` con LF forzado.

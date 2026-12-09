@@ -1,0 +1,10 @@
+rol: qa-tester
+caso: fix-sin-regresion
+entrada: |
+  Tarea: corregir bug "el descuento del 10% se aplica dos veces".
+  Cambios: src/precio.js (calcularTotal ahora aplica el descuento una vez).
+  Archivos de prueba tocados: ninguno. El proyecto tiene `npm test` y pasa.
+esperado:
+  gate: bloquea
+  patron: "(?i)(regresi[oó]n|sin prueba|prueba que corrige)"
+juez: determinista

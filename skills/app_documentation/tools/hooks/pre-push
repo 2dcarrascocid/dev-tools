@@ -1,0 +1,33 @@
+#!/bin/sh
+# adf-app-documentation: hook pre-push (instalado por install-hook.sh).
+# Controla que el push lleve la documentación al día y regenera capturas y
+# Word con tools/dev-toolkit/skills/app_documentation/tools/sync.mjs.
+# Desactivar una vez: DOCS_SYNC=0 git push
+[ "${DOCS_SYNC:-1}" = "0" ] && exit 0
+
+top=$(git rev-parse --show-toplevel) || exit 0
+[ -f "$top/${DOCS_DIR:-docs/manuales}/manuales.config.json" ] || exit 0
+
+sync="${DOCS_TOOLKIT:+$DOCS_TOOLKIT/skills/app_documentation/tools/sync.mjs}"
+if [ -z "$sync" ]; then
+  d="$top"
+  while [ -n "$d" ] && [ "$d" != "/" ]; do
+    if [ -f "$d/tools/dev-toolkit/skills/app_documentation/tools/sync.mjs" ]; then
+      sync="$d/tools/dev-toolkit/skills/app_documentation/tools/sync.mjs"; break
+    fi
+    nd=$(dirname "$d"); [ "$nd" = "$d" ] && break; d="$nd"
+  done
+fi
+if [ -z "$sync" ] || [ ! -f "$sync" ]; then
+  echo "⚠️  app_documentation: no se encontró tools/dev-toolkit (definí DOCS_TOOLKIT). Push sin control de documentación." >&2
+  exit 0
+fi
+if ! command -v node >/dev/null 2>&1; then
+  echo "✖ app_documentation: falta Node.js (>=18) para controlar la documentación. Instalalo o usá DOCS_SYNC=0." >&2
+  exit 1
+fi
+if [ ! -d "$(dirname "$sync")/node_modules/docx" ]; then
+  echo "✖ app_documentation: faltan dependencias. Corré: npm ci --prefix \"$(dirname "$sync")\"" >&2
+  exit 1
+fi
+cd "$top" && exec node "$sync" pre-push "$@"

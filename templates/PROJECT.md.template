@@ -1,0 +1,50 @@
+# {{NOMBRE_DEL_PROYECTO}}
+
+## Descripción
+{{DESCRIPCIÓN_BREVE_DEL_NEGOCIO}}
+
+## Arquitectura
+{{DESCRIBIR_SI_ES_1_REPO_O_VARIOS_REPOS_RELACIONADOS}}
+
+| Capa | Path | Stack |
+|---|---|---|
+| DB | {{PATH_DB}} | {{MOTOR_DB}} |
+| Backend | {{PATH_BACKEND}} | {{FRAMEWORK_BACKEND}} |
+| Frontend | {{PATH_FRONTEND}} | {{FRAMEWORK_FRONTEND}} |
+| Mobile (opcional) | {{PATH_MOBILE}} | Flutter — Android + iOS |
+
+## Mobile (borrar si el proyecto no tiene app móvil)
+- Gestor de estado: {{GESTOR_DE_ESTADO_MOBILE}}
+- Application ID (Android) / Bundle ID (iOS): {{APPLICATION_ID}} / {{BUNDLE_ID}}
+- Ambientes: {{AMBIENTES_MOBILE_DART_DEFINE_O_FLAVORS}}
+- minSdk / iOS deployment target: {{MIN_SDK}} / {{IOS_DEPLOYMENT_TARGET}}
+- Build iOS: {{MAC_LOCAL_O_CI_MACOS}}
+- Publicación: {{COMO_SE_PUBLICA_EN_PLAY_STORE_Y_APP_STORE}}
+
+## Convenciones
+{{ESTILO_DE_CODIGO_COMMITS_BRANCHES_ETC}}
+
+## Pruebas
+- Comando por capa: {{COMANDO_DE_PRUEBAS_POR_CAPA}}
+- CI: {{ARCHIVO_DE_PIPELINE_O_NINGUNO}}
+
+## Adopción ADF
+adopcion: gradual
+<!-- gradual (por defecto, también si falta la línea):
+     - madurez (E2E, ADR, convenciones de commits) es "recomienda";
+     - cambio sin prueba: "bloquea" si corrige un bug o toca auth,
+       autorización, datos personales o permisos; si no, "recomienda" y
+       queda en ESTADO.md un frente "agregar pruebas a <ruta>".
+     estricta: todo lo anterior "bloquea".
+     En los dos modos bloquean siempre: pruebas fallidas, OWASP y deploy sin
+     pruebas. Sin infraestructura de pruebas, ninguna tarea se aprueba: queda
+     needs_review hasta configurarlas. -->
+
+## Notas de despliegue
+{{COMO_SE_DEPLOYEA_CADA_CAPA}}
+
+---
+_Este archivo es local a este proyecto y contiene solo contexto de negocio.
+La arquitectura de agentes (ADF) es genérica y vive en `tools/dev-toolkit/` —
+no dupliques esa info acá. `CLAUDE.md` y `GEMINI.md` son symlinks a este
+mismo archivo, para no mantener el negocio duplicado entre los dos CLIs._

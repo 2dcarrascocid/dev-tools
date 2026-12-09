@@ -1,0 +1,22 @@
+# Patrones de valores con formato de credencial real (regex ERE, grep -E).
+# Formato: id<TAB>severidad<TAB>regex. El orden es la prioridad: si una línea
+# coincide con varios, se reporta el primero. Se aplican al VALOR de cada
+# línea CLAVE=valor (o a la línea completa si no tiene "=").
+# Un valor de la allowlist (placeholders.txt) nunca se reporta.
+# Cada patrón tiene un caso positivo y uno negativo en
+# tests/secrets_scanner/test-patterns.sh: si agregás uno, agregá sus casos.
+private-key	critica	-----BEGIN ([A-Z0-9]+ )*PRIVATE KEY( BLOCK)?-----
+aws-access-key	critica	(^|[^0-9A-Z])AKIA[0-9A-Z]{16}([^0-9A-Z]|$)
+google-oauth-secret	critica	GOCSPX-[A-Za-z0-9_-]{20,}
+google-api-key	alta	AIza[0-9A-Za-z_-]{35}
+stripe-live	critica	(sk|rk)_live_[0-9A-Za-z]{16,}
+stripe-test	media	(sk|rk)_test_[0-9A-Za-z]{16,}
+anthropic-key	critica	sk-ant-[A-Za-z0-9_-]{32,}
+openai-key	critica	(^|[^A-Za-z0-9_-])sk-(proj-)?[A-Za-z0-9_-]{32,}
+github-token	critica	(gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,})
+gitlab-token	critica	glpat-[A-Za-z0-9_-]{20,}
+npm-token	critica	npm_[A-Za-z0-9]{36}
+slack-token	critica	xox[abprs]-[A-Za-z0-9-]{10,}
+slack-webhook	alta	hooks\.slack\.com/services/T[A-Za-z0-9_]+/B[A-Za-z0-9_]+/[A-Za-z0-9_]+
+jwt	alta	eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]*
+url-con-password	alta	[A-Za-z][A-Za-z0-9+.-]*://[^:/@[:space:]]+:[^@/[:space:]]+@

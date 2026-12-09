@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sala de agentes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sala de control tranquila, de trabajo, legible de un vistazo
+   IDEA: una oficina vista de frente: cada agente y cada CLI es una persona en su escritorio
+   PICTURE: el piso de la oficina con los escritorios animados ocupa la primera pantalla
+   COLOUR and TYPE: grafito profundo, coral como acento de actividad, azul acero de soporte; Geist
+   LAYOUT: título y cifras clave arriba, oficina grande, luego graphify y bitácora en dos columnas */
+:root{color-scheme:light dark;--bg:light-dark(#eceef1,#15171b);--panel:light-dark(#ffffff,#1e2127);--ink:light-dark(#15171b,#eef0f3);--mute:light-dark(#5d636e,#9aa1ad);--line:light-dark(#d5d9df,#2c3038);--hot:#ff5a3c;--cool:light-dark(#2f6f9f,#6fb2e6);--ok:light-dark(#1f8a5b,#4cc48a);--floor:light-dark(#dfe3e8,#1a1d22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,48px) max(4vw,16px);max-width:1320px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0;text-wrap:balance;font-weight:700}
+h2{font-size:20px;margin:0 0 12px}
+.mono{font-family:"Geist Mono",ui-monospace,monospace}
+.note{font-size:13px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:18px 32px;align-items:end;justify-content:space-between}
+.live{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;color:var(--mute);margin-top:8px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--hot);animation:pulse 1.4s infinite}
+.demo .dot{background:var(--mute)}
+@keyframes pulse{50%{opacity:.25}}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:22px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi b{display:block;font-size:clamp(24px,3vw,32px);line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi span{font-size:13px;color:var(--mute)}
+.ctrl{display:flex;gap:8px;flex-wrap:wrap}
+button,select{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid var(--cool);outline-offset:2px}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band">
+  <div class="top">
+    <div>
+      <h1>Sala de agentes</h1>
+      <div class="live" id="live"><i class="dot"></i><span id="mode">conectando…</span> · <span>proyecto</span>
+        <select id="proj" aria-label="Proyecto"><option value="">todos</option></select></div>
+    </div>
+    <div class="ctrl"><button id="pause" type="button">Pausar</button></div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><b id="kTok" class="mono">0</b><span id="kTokL">tokens hoy</span></div>
+    <div class="kpi"><b id="kAct">0</b><span>trabajando ahora</span></div>
+    <div class="kpi"><b id="kTask">0</b><span>tareas de agentes cerradas hoy</span></div>
+    <div class="kpi"><b id="kSaved" class="mono">0</b><span>tokens ahorrados por graphify (est.)</span></div>
+  </div>
+  <p class="note" id="demoNote" hidden>Modo demo con datos simulados: no se encontró el servidor local. Ejecuta <span class="mono">devpanel open</span> para ver tus datos reales.</p>
+</section>
+
+<style>
+.office{background:var(--floor);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.floor{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.desk{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px 14px;transition:border-color .3s,box-shadow .3s,opacity .3s}
+.desk.working{border-color:color-mix(in srgb,var(--hot) 55%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--hot) 14%,transparent)}
+.desk.dim{opacity:.35}
+.desk svg{width:100%;height:auto;display:block}
+.dh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.dh b{font-size:16px}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.tag:empty{display:none}
+.st{font-size:13px;font-weight:500}
+.working .st{color:var(--hot)}.done .st{color:var(--ok)}.waiting .st{color:var(--cool)}.idle .st{color:var(--mute)}
+.task{font-size:14px;color:var(--mute);margin:2px 0 8px;min-height:2.9em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden;position:relative}
+.bar i{display:block;height:100%;background:var(--hot);border-radius:9px;transition:width .8s ease}
+.done .bar i{background:var(--ok)}
+.bar.ind i{width:35%!important;animation:slide 1.3s ease-in-out infinite}
+.idle .bar.ind i,.done .bar.ind i{animation:none;width:0!important}
+@keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+.meta{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute);margin-top:6px;font-variant-numeric:tabular-nums}
+.arm{transform-box:fill-box;transform-origin:top center}
+.working .armL{animation:type .22s infinite alternate}
+.working .armR{animation:type .22s .11s infinite alternate}
+@keyframes type{to{transform:translateY(3px) rotate(-6deg)}}
+.working .code{animation:scroll 1.6s linear infinite}
+@keyframes scroll{to{transform:translateY(-12px)}}
+.idle .who{transform-box:fill-box;transform-origin:bottom center;animation:breathe 3.2s ease-in-out infinite}
+@keyframes breathe{50%{transform:rotate(-4deg) translateY(1px)}}
+.bub{opacity:0;transition:opacity .3s}
+.idle .bz,.waiting .bq,.done .bc{opacity:1}
+.idle .bz{animation:float 2.4s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-4px)}}
+.scr{transition:fill .4s}
+.working .scr{fill:#0f2a3b}
+@media(max-width:1100px){.floor{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:800px){.floor{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.floor{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="office"><section class="band"><div class="floor" id="floor"></div></section></div>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.gp{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 14px;font-size:14px;margin-bottom:14px;font-variant-numeric:tabular-nums}
+.gp b{font-weight:500}.gp span{text-align:right;color:var(--mute)}
+.spark{display:flex;align-items:end;gap:3px;height:90px;border-bottom:1px solid var(--line)}
+.spark i{flex:1;background:var(--cool);border-radius:3px 3px 0 0;transition:height .6s}
+.spark i.h{background:var(--hot)}
+.feed{list-style:none;margin:0;padding:0;font-size:14px}
+.feed li{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line);animation:in .4s ease}
+.feed time{color:var(--mute);font-variant-numeric:tabular-nums}
+.feed:empty::after{content:'Sin eventos hoy todavía.';color:var(--mute)}
+@keyframes in{from{opacity:0;transform:translateY(-6px)}}
+.cli{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.row{display:grid;grid-template-columns:5em minmax(0,1fr) 6.5em;gap:10px;align-items:center;font-size:14px}
+.row .bar i{background:var(--cool)}
+.row span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band two">
+  <div class="card">
+    <h2>graphify <span class="note" id="gQ"></span></h2>
+    <div class="gp" id="gp"></div>
+    <p class="note" style="margin:0 0 8px">Tokens por minuto, últimos 30 minutos. En coral, los minutos con consulta a graphify.</p>
+    <div class="spark" id="spark"></div>
+    <div class="cli" id="cli"></div>
+  </div>
+  <div class="card">
+    <h2>Bitácora de hoy</h2>
+    <ul class="feed" id="feed"></ul>
+  </div>
+</section>
+
+<style>
+/* Vista de una pantalla: en escritorio todo cabe sin scroll de página.
+   Cabecera arriba, oficina a la izquierda, graphify y bitácora a la derecha;
+   solo la bitácora (y la oficina, si hay muchos agentes) hacen scroll interno. */
+@media (min-width:1000px) and (min-height:560px){
+  body{height:100dvh;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,26vw,400px);grid-template-rows:auto minmax(0,1fr)}
+  .band{max-width:none;margin:0;padding:12px 18px}
+  body>.band:first-of-type{grid-column:1/-1;padding-bottom:8px}
+  h1{font-size:26px}
+  .live{margin-top:2px;font-size:13px}
+  button,select{min-height:34px;font-size:14px;padding:0 12px}
+  .kpis{margin-top:10px;gap:8px}
+  .kpi{padding:7px 12px;border-radius:10px}
+  .kpi b{font-size:22px}
+  .kpi span{font-size:12px}
+  .office{overflow:auto;border-bottom:0;border-right:1px solid var(--line)}
+  .office>.band{padding:12px 16px}
+  .floor{grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px}
+  .desk{padding:8px 10px 10px;border-radius:12px}
+  .desk svg{height:clamp(54px,12vh,104px)}
+  .dh b{font-size:14px}
+  .tag{font-size:11px;padding:1px 6px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .st{font-size:12px}
+  .task{font-size:12px;min-height:1.5em;margin:0 0 6px;-webkit-line-clamp:1}
+  .bar{height:6px}
+  .meta{font-size:11px;margin-top:4px;white-space:nowrap}
+  .meta>*{overflow:hidden;text-overflow:ellipsis}
+  .two{display:flex;flex-direction:column;gap:10px;min-height:0;padding:12px 18px 12px 0}
+  .card{padding:12px 14px;border-radius:12px}
+  .card:last-child{flex:1;min-height:0;display:flex;flex-direction:column}
+  h2{font-size:16px;margin-bottom:8px}
+  .gp{font-size:12px;margin-bottom:8px}
+  .gp{grid-template-columns:minmax(0,1fr) auto;gap:0 10px}
+  .gp b{grid-column:1/-1;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .gp span{white-space:nowrap}
+  .gp span:nth-of-type(odd){text-align:left}
+  .spark{height:52px}
+  .cli{margin-top:10px;gap:5px}
+  .row{font-size:12px}
+  .feed{overflow:auto;min-height:0;font-size:12px}
+  .feed li{padding:5px 0}
+}
+</style>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.round(n||0).toLocaleString('es-CL');
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const hhmm=t=>{const d=new Date(t);return [d.getHours(),d.getMinutes(),d.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':')};
+const ago=t=>{const m=Math.round((Date.now()-t)/60e3);return m<1?'recién':m<60?`hace ${m} min`:m<1440?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} d`};
+const LBL={working:'trabajando',idle:'libre',waiting:'detenido · ¿esperando aprobación?',done:'terminó'};
+const safeColor=c=>/^#[0-9a-f]{3,8}$/i.test(c||'')?c:'#9a7b5f';
+let paused=false,shown={tok:0,saved:0},target={tok:0,saved:0},deskIds='',demo=null;
+
+function person(a){const c=safeColor(a.c),id=esc(a.id).replace(/[^a-z0-9-]/gi,'');return `<svg viewBox="0 0 200 120" aria-hidden="true">
+ <ellipse cx="100" cy="112" rx="80" ry="5" fill="currentColor" opacity=".08"/>
+ <rect x="52" y="48" width="34" height="44" rx="8" fill="currentColor" opacity=".12"/>
+ <g class="who">
+  <rect x="58" y="60" width="38" height="34" rx="13" fill="${c}"/>
+  <circle cx="77" cy="44" r="13" fill="#f1c7a3"/>
+  <path d="M64 42a13 13 0 0 1 26 0c-6-5-16-6-26 0z" fill="#3a2a22"/>
+  ${a.id.startsWith('cli-')?`<path d="M63 44a14 14 0 0 1 28 0" stroke="#2b2f36" stroke-width="3" fill="none"/><rect x="60" y="41" width="5" height="9" rx="2" fill="#2b2f36"/>`:''}
+  <rect class="arm armL" x="88" y="66" width="22" height="8" rx="4" fill="${c}" style="filter:brightness(.88)"/>
+  <rect class="arm armR" x="84" y="74" width="26" height="8" rx="4" fill="${c}" style="filter:brightness(.8)"/>
+ </g>
+ <rect x="20" y="88" width="166" height="8" rx="3" fill="#7b5a43"/>
+ <rect x="30" y="96" width="6" height="16" fill="#6a4c38"/><rect x="170" y="96" width="6" height="16" fill="#6a4c38"/>
+ <rect x="104" y="83" width="34" height="5" rx="2" fill="#555"/>
+ <rect x="122" y="34" width="56" height="42" rx="5" fill="#2b2f36"/>
+ <rect class="scr" x="126" y="38" width="48" height="34" rx="2" fill="#20242b"/>
+ <clipPath id="cp-${id}"><rect x="126" y="38" width="48" height="34"/></clipPath>
+ <g clip-path="url(#cp-${id})"><g class="code">
+  ${[0,1,2,3,4,5].map(i=>`<rect x="${130+(i%3)*4}" y="${42+i*6}" width="${14+((i*7)%20)}" height="2.5" rx="1" fill="${i%2?'#6fb2e6':c}" opacity=".85"/>`).join('')}
+ </g></g>
+ <rect x="146" y="76" width="8" height="12" fill="#2b2f36"/>
+ <g class="bub bz"><text x="92" y="22" font-size="15" fill="currentColor" opacity=".6" font-family="Geist">z z</text></g>
+ <g class="bub bq"><circle cx="100" cy="18" r="11" fill="var(--cool)"/><text x="100" y="23" font-size="15" text-anchor="middle" fill="#fff" font-weight="700" font-family="Geist">?</text></g>
+ <g class="bub bc"><circle cx="100" cy="18" r="11" fill="var(--ok)"/><path d="M94 18l4 4 8-8" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+</svg>`}
+
+function render(s){
+ const proj=$('proj').value;
+ const ids=s.agents.map(a=>a.id).join('|');
+ if(ids!==deskIds){deskIds=ids;
+  $('floor').innerHTML=s.agents.map((a,i)=>`<article class="desk" data-i="${i}">${person(a)}
+   <div class="dh"><b></b><span class="tag"></span></div><div class="st"></div><div class="task"></div>
+   <div class="bar"><i></i></div><div class="meta"><span class="pc"></span><span class="tk mono"></span></div></article>`).join('');}
+ const desks=$('floor').children;
+ s.agents.forEach((a,i)=>{const d=desks[i];
+  d.className='desk '+a.st+(proj&&a.p&&a.p!==proj?' dim':'');
+  d.querySelector('b').textContent=a.n;
+  d.querySelector('.tag').textContent=[a.cli,a.p].filter(Boolean).join(' · ');
+  d.querySelector('.st').textContent=LBL[a.st]||a.st;
+  d.querySelector('.task').textContent=a.task||'';
+  const bar=d.querySelector('.bar');const known=typeof a.pr==='number';
+  bar.classList.toggle('ind',!known);bar.querySelector('i').style.width=(known?a.pr:0)+'%';
+  d.querySelector('.pc').textContent=known?Math.floor(a.pr)+'% avance':(a.st==='working'?'en curso':(a.closed?a.closed+' cerradas':''));
+  d.querySelector('.tk').textContent=fmt(a.tok)+' tok';
+ });
+ const ps=[...new Set(s.agents.map(a=>a.p).filter(Boolean))].sort();
+ const opts=['',...ps];
+ if($('proj').options.length!==opts.length||[...$('proj').options].some((o,i)=>o.value!==opts[i])){
+  $('proj').innerHTML=opts.map(p=>`<option value="${esc(p)}">${p?esc(p):'todos'}</option>`).join('');$('proj').value=ps.includes(proj)?proj:'';}
+ target.tok=s.kpi.tok;target.saved=s.kpi.saved;
+ $('kTokL').textContent=s.kpi.cacheRead?`tokens hoy · ${fmt(s.kpi.cacheRead)} más leídos de caché`:'tokens hoy';
+ $('kAct').textContent=`${s.kpi.act} / ${s.kpi.total}`;$('kTask').textContent=s.kpi.closed;
+ $('gQ').textContent=`· ${s.kpi.q} consultas hoy`;
+ $('gp').innerHTML=s.graphify.length?s.graphify.map(g=>`<b>${esc(g.name)}</b><span>${fmt(g.nodes)} nodos · ${fmt(g.edges)} edges</span><span>${g.updated?esc(ago(g.updated)):''}</span>`).join(''):'<span style="grid-column:1/-1;text-align:left">No se encontró graphify-out en los proyectos de hoy.</span>';
+ const mx=Math.max(1,...s.spark.map(t=>t.v));
+ $('spark').innerHTML=s.spark.map(t=>`<i class="${t.g?'h':''}" style="height:${Math.max(t.g?14:2,t.v/mx*100)}%" title="${fmt(t.v)} tok"></i>`).join('');
+ const tot=Math.max(1,s.kpi.tok);
+ $('cli').innerHTML=Object.entries(s.cli).map(([k,v])=>`<div class="row"><span>${esc(k)}</span><div class="bar"><i style="width:${v/tot*100}%"></i></div><span class="mono">${fmt(v)}</span></div>`).join('');
+ $('feed').innerHTML=s.feed.map(e=>`<li><time>${hhmm(e.t)}</time><span>${esc(e.msg)}</span></li>`).join('');
+}
+
+function tween(){
+ for(const k of['tok','saved']){shown[k]+=(target[k]-shown[k])*.12;if(Math.abs(target[k]-shown[k])<1)shown[k]=target[k]}
+ $('kTok').textContent=fmt(shown.tok);$('kSaved').textContent=fmt(shown.saved);
+ requestAnimationFrame(tween);
+}
+
+/* ----- modo demo: mismo formato que /api/state ----- */
+function demoInit(){
+ const R=[['cli-Claude','Claude Code','#ff5a3c','Claude','proyecto-a',['Sesión principal activa']],
+  ['backend-dev','backend-dev','#4f8fd6','Claude','proyecto-a',['Unificando el manejo de errores en las rutas','Moviendo funciones repetidas a módulo global']],
+  ['frontend-dev','frontend-dev','#e0a526','Gemini','proyecto-b',['Extrayendo la tabla de resultados a un componente','Componentizando el formulario de registro']],
+  ['db-architect','db-architect','#8a63d2','Claude','proyecto-a',['Revisando el schema de pedidos','Proponiendo índices para la tabla facturas']],
+  ['security-reviewer','security-reviewer','#2aa876','Codex','proyecto-a',['Escaneando .env en historial de proyecto-a-api','Validando JWT propio en proyecto-b-api']],
+  ['qa-tester','qa-tester','#d6577f','Claude','proyecto-b',['Corriendo Jest en proyecto-a-api','Validando export xlsx de usuarios']],
+  ['mobile-dev','mobile-dev','#1fa3b8','Claude','proyecto-a',['Pantalla de captura de pedidos en Flutter','Revisando permisos de cámara en Android e iOS']],
+  ['app_documentation','app_documentation','#c2703d','Gemini','proyecto-b',['Actualizando el manual de usuario por perfil','Regenerando la matriz de trazabilidad']]];
+ demo={q:0,closed:0,tok:0,feed:[],spark:Array.from({length:30},()=>({v:0,g:false})),ag:R.map(([id,n,c,cli,p,tasks],i)=>({id,n,c,cli,p,tasks,ti:0,st:i<4?'working':'idle',pr:id.startsWith('cli-')?null:Math.floor(Math.random()*50),tok:0,closed:0}))};
+}
+function demoStep(){
+ const D=demo;let used=0,g=false;const log=m=>{D.feed.unshift({t:Date.now(),msg:m});D.feed.length=Math.min(D.feed.length,12)};
+ for(const a of D.ag){const cli=a.id.startsWith('cli-');
+  if(a.st==='working'){const t=400+Math.random()*2600;a.tok+=t;used+=t;
+   if(Math.random()<.07){g=true;D.q++;log(`${a.n} consultó graphify: graphify query`)}
+   if(!cli){a.pr=Math.min(100,a.pr+2+Math.random()*7);
+    if(a.pr>=100){a.st='done';a.closed++;D.closed++;log(`${a.n} terminó: ${a.tasks[a.ti]}`)}
+    else if(Math.random()<.025){a.st='waiting';log(`${a.n} sin movimiento: ¿esperando aprobación?`)}}}
+  else if(a.st==='done'&&Math.random()<.25)a.st='idle';
+  else if(a.st==='idle'&&Math.random()<.18){a.ti=(a.ti+1)%a.tasks.length;a.pr=cli?null:0;a.st='working';log(`${a.n} empezó: ${a.tasks[a.ti]}`)}
+  else if(a.st==='waiting'&&Math.random()<.2){a.st='working';log(`${a.n} continúa`)}}
+ D.tok+=used;D.spark.push({v:used,g});D.spark.shift();
+ const cli={Claude:0,Gemini:0,Codex:0};for(const a of D.ag)cli[a.cli]+=a.tok;
+ return {mode:'demo',kpi:{tok:D.tok,cacheRead:0,act:D.ag.filter(a=>a.st==='working').length,total:D.ag.length,closed:D.closed,q:D.q,saved:D.q*15000},
+  agents:D.ag.map(a=>({id:a.id,n:a.n,c:a.c,cli:a.cli,p:a.p,st:a.st,task:a.tasks[a.ti],pr:a.pr,tok:a.tok,closed:a.closed})),
+  cli,spark:D.spark,graphify:[{name:'proyecto-a',nodes:9013,edges:16798,updated:Date.now()-36e5*5},{name:'proyecto-b',nodes:2140,edges:3920,updated:Date.now()-36e5*26}],feed:D.feed};
+}
+
+async function tick(){
+ if(paused)return;
+ let s=null;
+ if(location.protocol.startsWith('http')){try{const r=await fetch('/api/state',{cache:'no-store'});if(r.ok&&(r.headers.get('content-type')||'').includes('json')){s=await r.json();demo=null}}catch(e){}}
+ if(!s){if(!demo)demoInit();s=demoStep()}
+ const live=s.mode==='live';
+ $('live').classList.toggle('demo',!live);$('demoNote').hidden=live;
+ $('mode').textContent=live?'en vivo · datos locales':'modo demo';
+ try{render(s)}catch(e){console.error(e)}
+}
+$('pause').addEventListener('click',e=>{paused=!paused;e.target.textContent=paused?'Reanudar':'Pausar'});
+$('proj').addEventListener('change',()=>tick());
+tween();tick();
+const timer=setInterval(tick,2500);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+# Allowlist de placeholders (regex ERE de awk, sobre el valor en minúsculas).
+# Un valor (o la password de una URL) que coincide con alguno no se reporta.
+# El valor vacío también es placeholder (lo resuelve scan.sh).
+changeme|change_me|change-me
+xxx
+^\*+$
+^<.*>$
+^\[.*\]$
+^\{\{.*\}\}$
+^\$\{?[a-z_][a-z0-9_]*\}?$
+your[-_]
+[-_]here$
+example
+dummy
+placeholder
+replace
+^(password|pass|secret|postgres|root|user|admin|test)$

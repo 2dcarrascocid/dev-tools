@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# devpanel: levanta el panel de agentes y abre la ventana.
+#   devpanel ensure   arranca el servidor si no corre y abre la ventana (lo usan los wrappers de los CLIs)
+#   devpanel open     abre la ventana (arranca el servidor si hace falta)
+#   devpanel stop     apaga el servidor
+#   devpanel status   dice si está corriendo
+#   devpanel doctor   muestra qué registros encontró de cada CLI
+#   devpanel json     vuelca el estado completo en JSON
+set -u
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PORT="${DEVPANEL_PORT:-7777}"
+URL="http://127.0.0.1:${PORT}"
+NODE="${DEVPANEL_NODE:-node}"
+
+# Detectar proyecto desde el cwd actual (git root o carpeta actual)
+_devpanel_detect_project() {
+  local cwd="$(pwd -P)"
+  local project_dir=""
+  local project_name=""
+
+  local dir="$cwd"
+  while [ "$dir" != "/" ] && [ -n "$dir" ]; do
+    if [ -d "$dir/.git" ]; then
+      project_dir="$dir"
+      project_name="$(basename "$dir")"
+      local remote_name=$(cd "$dir" && git config --get remote.origin.url 2>/dev/null | sed -E 's/.*[:\/]([^\/]+)(\.git)?$/\1/')
+      [ -n "$remote_name" ] && project_name="$remote_name"
+      break
+    fi
+    dir="$(dirname "$dir")"
+  done
+
+  if [ -z "$project_dir" ]; then
+    project_dir="$cwd"
+    project_name="$(basename "$cwd")"
+  fi
+
+  echo "$project_name|$project_dir"
+}
+
+# Si no vienen del wrapper, detectar automáticamente
+if [ -z "${DEVPANEL_PROJECT:-}" ] || [ -z "${DEVPANEL_PROJECT_DIR:-}" ]; then
+  proj_info=$(_devpanel_detect_project)
+  export DEVPANEL_PROJECT="${proj_info%%|*}"
+  export DEVPANEL_PROJECT_DIR="${proj_info##*|}"
+fi
+
+alive() {
+  "$NODE" -e "require('http').get('${URL}/health',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1)).setTimeout(800,function(){this.destroy();process.exit(1)})" 2>/dev/null
+}
+
+case "${1:-open}" in
+  ensure)
+    if alive; then
+      [ "${DEVPANEL_OPEN:-}" = "always" ] && "$NODE" "$HERE/server.js" --open-only
+    else
+      if [ "${DEVPANEL_OPEN:-}" = "never" ]; then "$NODE" "$HERE/server.js" --daemon
+      else "$NODE" "$HERE/server.js" --daemon --open; fi
+    fi ;;
+  open)
+    if alive; then "$NODE" "$HERE/server.js" --open-only; else "$NODE" "$HERE/server.js" --daemon --open; fi ;;
+  stop)
+    "$NODE" -e "const r=require('http').request('${URL}/api/shutdown',{method:'POST'},()=>{});r.on('error',()=>{});r.end()"
+    echo "devpanel detenido" ;;
+  status)
+    if alive; then echo "devpanel corriendo en ${URL}"; else echo "devpanel detenido"; fi ;;
+  doctor) "$NODE" "$HERE/server.js" --doctor ;;
+  json)   "$NODE" "$HERE/server.js" --json ;;
+  *) sed -n '2,8p' "$0"; exit 1 ;;
+esac

@@ -1,0 +1,19 @@
+{
+  "port": 7777,
+  "activeMinutes": 5,
+  "staleMinutes": 20,
+  "tokensPerGraphifyQuery": 15000,
+  "projects": {
+    "proyecto-a": "~/Documents/2026/proyecto-a",
+    "proyecto-b": "C:/Users/usuario/Documents/proyectos/proyecto-b"
+  },
+  "roles": [
+    { "id": "backend-dev", "c": "#4f8fd6" },
+    { "id": "frontend-dev", "c": "#e0a526" },
+    { "id": "db-architect", "c": "#8a63d2" },
+    { "id": "security-reviewer", "c": "#2aa876" },
+    { "id": "qa-tester", "c": "#d6577f" },
+    { "id": "mobile-dev", "c": "#1fa3b8" },
+    { "id": "app_documentation", "c": "#c2703d" }
+  ]
+}

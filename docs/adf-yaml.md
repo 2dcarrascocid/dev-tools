@@ -20,7 +20,7 @@ Plantilla: `templates/adf.yaml.template`. Nunca pongas secretos en este archivo.
 | | `X.Y.Z` | Queda fija: `update.sh` sin argumentos va a `vX.Y.Z` y nada se actualiza solo. Un `update.sh vA.B.C` explícito gana. |
 | | `main` | Sigue la rama `main` (sin versionar). Nada se actualiza solo. |
 | `proveedores` | lista | `link.sh` enlaza solo esos CLIs. Los demás no se crean. Sin la clave, se enlazan los cinco. |
-| `perfiles` | lista | Perfiles de stack de `profiles/` que aplican los roles (hoy: `flutter`). Un perfil guarda el «cómo» de una tecnología (comandos, paquetes, archivos); los roles quedan genéricos. Sin la clave y con un `pubspec.yaml`, se aplica `flutter` por defecto, como antes. `adf profiles` los lista. |
+| `perfiles` | lista | Perfiles de stack de `profiles/` que aplican los roles (`flutter`, `postgres`, `vue`, `angular-ngrx`). Un perfil guarda el «cómo» de una tecnología (comandos, paquetes, archivos); los roles quedan genéricos. Sin la clave y con un `pubspec.yaml`, se aplica `flutter` por defecto, como antes. `adf profiles` los lista. |
 
 El hook `SessionStart` de `link.sh` es de Claude Code: si `claude` no está en
 `proveedores`, no se instala.

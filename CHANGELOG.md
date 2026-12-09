@@ -6,6 +6,12 @@ versionado según [`docs/versionado.md`](docs/versionado.md).
 
 ## [Sin publicar]
 
+### Agregado
+- Banco de pruebas de comportamiento (`tests/banco/`): proyecto con 5 defectos plantados (listado sin
+  paginar, mass assignment, acción sin comparar identidades, secreto en un archivo de ejemplo, componente de
+  presentación que llama al backend), `correr.sh` (manual), `evaluar.sh` (detectados, omitidos y falsos
+  positivos) y la regla de `docs/versionado.md`: una MINOR o MAJOR no se publica si detecta menos.
+
 ## [1.1.0] - 2026-12-09
 
 ### Agregado

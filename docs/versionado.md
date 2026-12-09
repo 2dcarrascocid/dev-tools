@@ -48,8 +48,22 @@ El estado queda en `~/.adf/update-check.json` y el detalle en `~/.adf/update.log
 Hoy solo Claude Code tiene este hook; en Gemini y Codex el devpanel sigue
 levantándose por los wrappers de shell y la actualización es manual.
 
+## Banco de pruebas de comportamiento
+
+`tests/banco/` tiene un proyecto con defectos plantados y `respuestas.yaml` (que el agente evaluado
+nunca ve). Para publicar una versión **MINOR o MAJOR**, corre los roles contra el banco
+(`tests/banco/correr.sh`, manual, con el CLI que elijas) y evalúa:
+
+```bash
+bash tests/banco/evaluar.sh findings.txt --version X.Y.Z --comparar
+```
+
+Solo se publica si el banco **no detecta menos** que la versión anterior (`--comparar` sale ≠ 0 si
+detecta menos). El resultado queda en `tests/banco/resultados/<versión>.yaml`. Una PATCH no lo exige.
+
 ## Publicar una versión (mantenedor)
 
+0. Si es MINOR o MAJOR: resultado del banco guardado y sin regresión (sección anterior).
 1. Mover lo de «Sin publicar» a una sección `## [X.Y.Z] - AAAA-MM-DD` del CHANGELOG.
 2. Actualizar `VERSION`.
 3. Commit, y recién entonces `git tag vX.Y.Z` y `git push --tags`.

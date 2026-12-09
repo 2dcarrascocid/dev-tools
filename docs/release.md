@@ -20,6 +20,8 @@ humana y el script nunca hace push.
 
 ## Pasos
 
+0. Si la versión es MINOR o MAJOR, corre el banco de pruebas y guarda el resultado (`docs/versionado.md`).
+
 1. Rama de release: mueve lo de «Sin publicar» a `## [X.Y.Z] - fecha`, sube `VERSION`, commit
    `chore(release): X.Y.Z`.
 2. PR a `main`; espera el CI (ubuntu, macOS y shellcheck) en verde y fusiona.

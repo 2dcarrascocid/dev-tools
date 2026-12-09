@@ -11,6 +11,9 @@ versionado según [`docs/versionado.md`](docs/versionado.md).
   código de salida que el texto.
 - Hook pre-push opt-in (`link.sh --prepush`, `setup/install-prepush.sh`): corre `check-adf.sh --project`
   y bloquea el push si hay FAIL. No pisa hooks existentes; `ADF_HOOKS=off` lo apaga.
+- `adf report [--json]` (`setup/adf-report.sh`): conteos desde la evidencia, sin puntajes: findings
+  abiertos/resueltos/wontfix (y legado), tareas por estado y proporción con `not_run`, escenarios
+  cubiertos sobre definidos por standard, certificaciones y última puerta.
 - `adf new-standard <nombre> [--prefijo ABC]`: crea un standard desde la plantilla (local en un
   proyecto, genérico dentro del toolkit) y no pisa uno existente.
 - Check `denylist` en `adf_gate` y en el hook pre-commit: rechaza lo staged (contenido y nombre

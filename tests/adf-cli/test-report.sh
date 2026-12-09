@@ -58,4 +58,16 @@ echo "$out" | grep -q 'abiertos 2 · resueltos 1 · wontfix 1' && echo "$out" | 
 out="$(bash "$RPT" --foo "$P" 2>&1)"; [ $? -eq 2 ] && ok "argumento desconocido → 2" || bad "arg desconocido"
 out="$(bash "$RPT" "$W/no-existe" 2>&1)"; [ $? -eq 2 ] && ok "proyecto inexistente → 2" || bad "inexistente"
 
+# ---- contra un cierre real de evidence_logger (si cambia su formato, esto avisa) ----
+R="$W/real"; mkdir -p "$R"; ( cd "$R" && git init -q . && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m a && echo x > a.js && git add a.js && git -c user.email=t@t -c user.name=t commit -qm b )
+cat > "$W/in.json" <<'EOJ'
+{"task_id": "20261209-prueba", "status": "needs_review", "layers": ["backend"], "cambios": ["escenarios"],
+ "files_touched": ["a.js"], "gate": null, "validators": [], "provisionales": [],
+ "not_run": [{"check": "lint", "motivo": "sin eslint"}],
+ "scenarios_covered": ["PAG-01", "PAG-02"], "objetivo": "x"}
+EOJ
+bash "$ROOT/skills/evidence_logger/log.sh" --root "$R" "$W/in.json" >/dev/null 2>&1
+j="$(bash "$RPT" --json "$R")"
+[ "$(echo "$j" | js 'const t=j.tareas,e=j.escenarios.find(x=>x.prefijo==="PAG");console.log([t.total,t.needs_review,t.con_not_run,e.cubiertos].join())')" = "1,1,1,2" ] && ok "lee un plan.md escrito por log.sh de verdad" || bad "log.sh real ($j)"
+
 echo; echo "$PASS ok, $FAIL fallos"; [ "$FAIL" -eq 0 ]

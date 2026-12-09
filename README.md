@@ -20,7 +20,7 @@ proyecto vive en el `PROJECT.md` de ese proyecto.
 
 | Comando | Qué hace |
 |---|---|
-| `bash tools/dev-toolkit/bin/adf help` | Comando único: `adf init`, `link`, `update`, `check [--json]`, `doctor`, `gate`, `denylist`, `new-standard`, `profiles`, `version`. Con `adf install-path` queda disponible desde cualquier carpeta. |
+| `bash tools/dev-toolkit/bin/adf help` | Comando único: `adf init`, `link`, `update`, `check [--json]`, `doctor`, `gate`, `denylist`, `new-standard`, `report [--json]`, `profiles`, `version`. Con `adf install-path` queda disponible desde cualquier carpeta. |
 | `bash ~/bootstrap.sh mi-proyecto` | Crea un proyecto nuevo con el toolkit ya instalado (copia `setup/bootstrap.sh` a tu `~` una vez). |
 | `git clone https://github.com/2dcarrascocid/dev-tools.git tools/dev-toolkit` | Agrega el toolkit a un proyecto que ya existe. |
 | `bash tools/dev-toolkit/setup/link.sh` | Instala agentes, skills y comandos en los 5 CLIs (symlinks) y verifica la instalación. |

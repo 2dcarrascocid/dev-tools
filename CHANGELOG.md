@@ -6,6 +6,11 @@ versionado según [`docs/versionado.md`](docs/versionado.md).
 
 ## [Sin publicar]
 
+### Agregado
+- CI: prueba de humo (`adf init → doctor → check → report`) sobre las topologías A, B y C en ubuntu, macOS y
+  Windows (Windows experimental, no bloquea), y escaneo de secretos del propio repo.
+- Release automático: al empujar un tag `vX.Y.Z`, `release.yml` crea el release de GitHub con la sección del CHANGELOG.
+
 ## [1.1.0] - 2026-12-09
 
 ### Agregado

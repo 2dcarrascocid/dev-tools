@@ -6,6 +6,16 @@ versionado según [`docs/versionado.md`](docs/versionado.md).
 
 ## [Sin publicar]
 
+## [1.2.0] - 2026-12-09
+
+### Agregado
+- Hooks de inicio de sesión para Gemini CLI (`.gemini/settings.json`, evento `SessionStart`) y Copilot
+  (`.github/hooks/adf-session.json`, evento `sessionStart`, excluido de git): dejan el devpanel arriba y
+  aplican las actualizaciones, igual que en Claude Code. Usan `session-start.sh --quiet` (sin salida),
+  porque el contrato de salida de cada CLI no está verificado. `--no-session-hook` los omite.
+  Codex y OpenCode quedan pendientes: Codex sin verificar en fuente primaria y exige confiar en el hook
+  con `/hooks`; OpenCode no documenta un evento de inicio de sesión.
+
 ## [1.1.0] - 2026-12-09
 
 ### Agregado

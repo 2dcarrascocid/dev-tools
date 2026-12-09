@@ -7,6 +7,8 @@ versionado según [`docs/versionado.md`](docs/versionado.md).
 ## [Sin publicar]
 
 ### Agregado
+- Documentación de release: `docs/release.md`, `docs/migracion.md` y `setup/release-check.sh`
+  (verifica las precondiciones de un tag sin publicar nada); README al día.
 - Validator aislado (Fase 6): `agent_orchestrator/validator-package.sh` arma el paquete de entrada
   (`tmp/validator-input-<task_id>.md`: objetivo, criterios, diff, standards con sus escenarios y
   gate) y el orquestador le pasa a cada Validator solo esa ruta. `qa-tester` y `security-reviewer`

@@ -14,4 +14,4 @@ Se lee primero al iniciar sesión. Una línea por fase. Plan: `docs/plan/PLAN-AD
 | 6 — Validator aislado | hecha | 2026-12-09 | (rama `feat/validator-package`) | Paquete de entrada por script, regla «sin comando = not_run» en los dos Validators y aviso en `log.sh`. El veredicto se mantiene `approved \| failed \| needs_review` (renombrarlo sería MAJOR). |
 | 7 — Hooks del CLI | pendiente | — | — | Base: 0.6. |
 | 8 — CI y banco de pruebas | parcial | 2026-12-09 | (esta rama) | `ci.yml` (ubuntu y macOS) y `tests/run-all.sh`. Pendiente: Windows, fixtures por topología, shellcheck bloqueante (hecho). |
-| 9 — Documentación y release | pendiente | — | — | — |
+| 9 — Documentación y release | parcial | 2026-12-09 | (rama `feat/docs-release`) | README, `docs/release.md`, `docs/migracion.md`, `release-check.sh`. Pendiente de la persona: tag, repo viejo a privado y luego borrarlo. |

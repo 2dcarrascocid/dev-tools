@@ -101,6 +101,19 @@ puede activar el coordinador sola, pero no siempre lo hace.
   dependencias). Lo que deciden solos queda pendiente de tu aprobación.
 - **Standards**: reglas genéricas de API, migraciones, paginación, testing,
   etc., que todos los roles aplican.
+- **Comando `adf`** (`bin/adf`): `init`, `link`, `update`, `check [--json]`, `doctor`,
+  `gate`, `report`, `denylist`, `new-standard`, `profiles`, `version`. Desde cualquier
+  subcarpeta del proyecto; con `adf install-path` queda disponible en todas.
+- **Versionado y actualización automática**: semver con tags `vX.Y.Z`; al abrir una sesión de
+  Claude Code, el toolkit aplica PATCH y MINOR solo (con rollback si `check-adf` falla) y avisa
+  los MAJOR. Ver `docs/versionado.md`.
+- **`adf.yaml` y perfiles**: manifiesto opcional por proyecto (versión fijada, proveedores,
+  perfiles de stack). Lo específico de Flutter vive en `profiles/flutter.md`, no en los roles.
+  Ver `docs/adf-yaml.md`.
+- **Validators aislados**: reciben un paquete de entrada (diff, standards, objetivo, gate) y
+  reportan cada verificación con comando y `exit`; sin comando es `not_run`.
+- **Denylist y hooks**: términos prohibidos fuera del repo (`adf denylist`), hook pre-commit
+  (gate) y pre-push opcional (`link.sh --prepush`).
 - **Gate primero**: cada tarea pasa por `adf_gate`; los Validators corren
   solo cuando el cambio lo pide y el cierre dice cuáles no corrieron.
 - **Modelos por nivel**: un modelo fuerte planifica, uno más económico
@@ -215,9 +228,10 @@ standards/
 ├── _provisional/README.md         # ciclo de vida de los provisionales (Modo Resolutivo)
 └── *.md                           # standards genéricos (ver "Standards incluidos")
 tests/
-├── check-adf/                     # pruebas de los checks 7 y 11 de check-adf.sh
-├── secrets_scanner/               # autotest de patrones (lo corre check-adf.sh, check 14)
-└── adf_gate/                      # autotest de la puerta y del hook (check 15)
+├── run-all.sh                     # corre todo: bash tests/run-all.sh [filtro]
+├── check-adf/ secrets_scanner/ adf_gate/ evidence_logger/ link/ update/
+├── adf-cli/ adf-yaml/ agent_orchestrator/ devpanel/ app_documentation/
+└── (cada carpeta: test-*.sh autocontenidos, con repos temporales)
 templates/
 ├── PROJECT.md.template            # a copiar y completar en cada proyecto nuevo
 ├── ESTADO.md.template             # estado por frente + "Para ti" (link.sh lo copia a .adf/)
@@ -231,7 +245,17 @@ setup/
 ├── update.sh                      # actualiza a la última versión estable etiquetada (ver docs/versionado.md)
 ├── install-gate.sh                # instala/quita el hook pre-commit de adf_gate en un repo (encadena, no pisa)
 ├── check-global-tools.sh          # verifica graphify/ui-ux-pro-max globales (+ toolchain Flutter si hay pubspec.yaml)
-└── check-adf.sh                   # lint del toolkit (skills, roles, dist/, router, standards, datos de negocio)
+├── check-adf.sh                   # lint del toolkit (skills, roles, dist/, router, standards, adf.yaml); --json
+├── install-prepush.sh             # hook pre-push opcional: check-adf antes de cada push
+├── check-update.sh / session-start.sh  # chequeo diario de versión y hook SessionStart de Claude Code
+├── adf-report.sh                  # números de la evidencia (adf report)
+├── release-check.sh               # verifica las precondiciones de un release y imprime los comandos
+└── lib-version.sh / lib-adf.sh    # funciones compartidas (versiones; lectura de adf.yaml)
+bin/adf                            # comando único
+profiles/                          # perfiles de stack (flutter.md); los aplican los roles según adf.yaml
+docs/                              # versionado.md, adf-yaml.md, migracion.md, release.md, plan/
+.github/workflows/ci.yml           # pruebas en ubuntu y macOS, dist al día y shellcheck
+VERSION, CHANGELOG.md              # versión vigente y su historial
 .gitattributes                     # fuerza LF en .sh (evita error CRLF en Windows)
 ```
 
@@ -249,8 +273,8 @@ quieren esa capa extra de git ni un remoto propio solo para versionar config.
 
 Con clon normal, la carpeta padre **no necesita `git init` ni push en ningún
 momento** — es pura estructura local. `tools/dev-toolkit` sigue siendo, en sí
-mismo, un repo git normal (por eso `update.sh` funciona con un simple
-`git pull`/`git merge --ff-only` ahí adentro).
+mismo, un repo git normal (por eso `update.sh` puede hacer `fetch` y pasar a la
+versión etiquetada ahí adentro).
 
 Si en algún proyecto puntual SÍ preferís submodule (por ejemplo, para que la
 carpeta padre sea reconstruible con un número fijo de comandos en cualquier
@@ -402,9 +426,12 @@ prueba y las credenciales de cada perfil en variables de entorno. Detalle en
 
 ## Pendientes
 
-- **Perfiles de instalación en `link.sh`** (pospuesto 2026-11-18): instalar
-  solo un subconjunto de CLIs (ej. `--profile claude,gemini,codex`). Idea
-  tomada de los perfiles de ECC (`skills/CATALOG.md`); sin implementar.
+- **Hooks por CLI** (Fase 7 del plan): hoy solo Claude Code tiene el hook `SessionStart`;
+  Gemini, Codex, Copilot y OpenCode se actualizan a mano. Requiere releer la documentación
+  de cada CLI antes de implementar.
+- **Más perfiles de stack** (postgres, vue, angular-ngrx) y filtrar roles por proyecto.
+- **Windows en el CI** y fixtures por topología (A, B y C).
+- Copilot y OpenCode: soporte sin probar en uso real.
 
 ## Uso en un proyecto nuevo (recomendado — un solo comando)
 

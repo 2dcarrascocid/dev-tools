@@ -38,7 +38,8 @@ bash tools/dev-toolkit/skills/evidence_logger/log.sh ./tmp/<task-id>.json
   (`{cmd, exit, resumen}`), `fichas`, `aprobadas_en_instruccion`
   (`{decision, cita}`), `tags`, `para_ti` (`{comando, motivo, depende}`),
   `frentes_extra` (`{frente, espera}`), `notes`, `agent`.
-- Un comando sin `exit` real va en `not_run`. Un `git commit --no-verify` se
+- Un comando sin `exit` real va en `not_run`. Si hay Validators aprobados y `comandos` está
+  vacío, `log.sh` avisa (no bloquea): una aprobación sin comando no tiene evidencia. Un `git commit --no-verify` se
   registra en `notes` (motivo y qué quedó sin verificar).
 - Acentos en UTF-8, sin `\u`.
 

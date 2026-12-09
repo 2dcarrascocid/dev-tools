@@ -50,7 +50,11 @@ móvil), preguntá.
    `bash tools/dev-toolkit/skills/adf_gate/adf_gate.sh --full <dir>`. Con
    varios dirs o repos, tras cada uno
    `evidence_logger/log.sh --snapshot <task_id> <dir>`.
-5. Validators que apliquen. Si un cambio posterior toca código, repetí el gate.
+5. Validators que apliquen, cada uno como subagente aislado. Antes de invocarlo,
+   armá su paquete de entrada y pasale **solo esa ruta** (`validator_input`):
+   `bash tools/dev-toolkit/skills/agent_orchestrator/validator-package.sh --task <task_id> --objetivo "<…>" --criterio "<…>" --files a,b --standards standards/x.md --gate-dir <dir>`.
+   Trae el diff, los standards, el objetivo y el gate; no le pases la conversación.
+   Si un cambio posterior toca código, repetí el gate y regenerá el paquete.
 6. **Cierre** con `evidence_logger`: armás el JSON y `log.sh` escribe
    evidencia, certificación y `ESTADO.md`. Reportá su salida, incluidos los
    Validators que no corrieron y por qué, todo `not_run`, los provisionales y
@@ -102,8 +106,10 @@ constraints:
   - "Modo Resolutivo: lo resuelto sin consulta va en provisionales; en CONSULTAR, detenerse"
 ```
 
-Al Validator: `task_id`, objetivo, archivos tocados, `provisionales` y ruta
-del resultado del gate.
+Al Validator: `task_id`, `provisionales` y `validator_input` (la ruta de su paquete
+de entrada, que ya incluye objetivo, archivos tocados, diff, standards y gate).
+En Codex, donde los roles son skills y no hay subagentes confirmados, el equivalente es
+abrir una sesión nueva con ese mismo paquete: es una limitación conocida.
 
 **Versión antes de opinar** (todo Specialist): lee las versiones reales
 (`package.json`/`pubspec.yaml`, lockfiles, `PROJECT.md`), usa la documentación

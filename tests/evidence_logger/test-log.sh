@@ -115,6 +115,17 @@ check "gate de otro commit se rechaza" eval '[ "$RC" -eq 2 ] && printf %s "$OUT"
 run "$(json T-1 approved '' '' '' null)"
 check "sin gate no se aprueba" rejected "no se corrió adf_gate"
 
+# ---------- aviso: Validator aprobado sin comandos ----------
+newrepo av1; fakegate "$P" PASS PASS
+run "$(json T-1 approved '' '"contrato"' '' '' "$QA")"
+check "Validator aprobado sin comandos: cierra y avisa" eval '[ "$RC" -eq 0 ] && printf %s "$OUT" | grep -q "ningún comando registrado"'
+newrepo av2; fakegate "$P" PASS PASS
+run "$(json T-1 approved '' '"contrato"' '' '' "$QA" '' ',"comandos":[{"cmd":"npm test","exit":0,"resumen":"12 ok"}]')"
+check "con comandos registrados no avisa" eval '[ "$RC" -eq 0 ] && ! printf %s "$OUT" | grep -q "ningún comando registrado"'
+newrepo av3; fakegate "$P" PASS PASS
+run "$(json T-1 approved)"
+check "sin Validators no avisa" eval '[ "$RC" -eq 0 ] && ! printf %s "$OUT" | grep -q "ningún comando registrado"'
+
 # ---------- Validators obligatorios ----------
 newrepo c; fakegate "$P" PASS PASS
 run "$(json T-1 approved '"backend","frontend"')"

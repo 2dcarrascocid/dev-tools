@@ -84,7 +84,8 @@ case "$cmd" in
     provs=""
     while [ $# -gt 0 ]; do
       case "$1" in
-        --proveedores) provs="${2:-}"; shift 2 ;;
+        --proveedores) [ $# -ge 2 ] || { echo "adf init: --proveedores requiere una lista" >&2; exit 2; }
+          provs="$2"; shift 2 ;;
         *) echo "adf init: argumento desconocido '$1'" >&2; exit 2 ;;
       esac
     done
@@ -133,7 +134,8 @@ case "$cmd" in
     name=""; pfx=""
     while [ $# -gt 0 ]; do
       case "$1" in
-        --prefijo) pfx="${2:-}"; shift 2 ;;
+        --prefijo) [ $# -ge 2 ] || { echo "adf new-standard: --prefijo requiere un valor" >&2; exit 2; }
+          pfx="$2"; shift 2 ;;
         -*) echo "adf new-standard: argumento desconocido '$1'" >&2; exit 2 ;;
         *) name="$1"; shift ;;
       esac

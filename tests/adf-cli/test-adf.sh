@@ -50,6 +50,13 @@ G="$W/global"; mkproj "$G"; echo "9.9.9" > "$G/tools/dev-toolkit/VERSION"
 out="$(cd "$P" && bash "$G/tools/dev-toolkit/bin/adf" version)"
 echo "$out" | grep -q "dev-toolkit $(tr -d '[:space:]' < "$ROOT/VERSION")" && ok "el adf global cede al del proyecto" || bad "delegación ($out)"
 
+# opción sin valor: error de uso, no un bucle (alarm corta si se cuelga)
+for a in "init --proveedores" "new-standard algo --prefijo"; do
+  # shellcheck disable=SC2086
+  ( cd "$P" && perl -e 'alarm 10; exec @ARGV' bash "$ADF" $a >/dev/null 2>&1 ); rc=$?
+  [ $rc -eq 2 ] && ok "$a sin valor → error de uso" || bad "$a sin valor (rc=$rc)"
+done
+
 # install-path
 out="$(bash "$ADF" install-path 2>&1)"; [ -L "$HOME/.local/bin/adf" ] && ok "install-path crea el enlace" || bad "install-path ($out)"
 out="$(cd "$P" && "$HOME/.local/bin/adf" version)"; echo "$out" | grep -q '^dev-toolkit' && ok "el enlace funciona" || bad "el enlace funciona ($out)"

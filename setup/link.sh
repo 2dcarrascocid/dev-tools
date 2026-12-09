@@ -283,9 +283,18 @@ Todo pedido que cambie código, esquema o configuración de la aplicación (func
 No aplica a preguntas, lectura de código ni operación (git, levantar o reiniciar servicios). Si no hay subagentes disponibles, dilo antes de continuar.
 EOF
 fi
-ln -sf PROJECT.md CLAUDE.md
-ln -sf PROJECT.md GEMINI.md
-ln -sf PROJECT.md AGENTS.md
+# Un CLAUDE.md/GEMINI.md/AGENTS.md propio (archivo real o enlace a otro destino)
+# no se toca: reemplazarlo borraría las instrucciones del proyecto.
+CONTEXT_WARNINGS=()
+for c in CLAUDE.md GEMINI.md AGENTS.md; do
+  if [ -L "$c" ] && [ "$(readlink "$c")" = PROJECT.md ]; then continue; fi
+  if [ -e "$c" ] || [ -L "$c" ]; then
+    CONTEXT_WARNINGS+=("$c")
+    continue
+  fi
+  ln -s PROJECT.md "$c"
+  verify_link "$c"
+done
 
 # ---------- Estado por frente (.adf/ESTADO.md) ----------
 # Igual que PROJECT.md: se copia de la plantilla solo si no existe uno.
@@ -350,6 +359,13 @@ echo "  */agents/local, */skills/local -> específicos de este proyecto"
 echo "  .git/hooks/pre-commit  -> puerta determinista adf_gate (secretos y lint; --no-gate la omite)"
 echo "  .{claude,gemini,codex}/skills/local/<x> -> skills/local/<x> (fuente local)"
 echo ""
+
+if [ ${#CONTEXT_WARNINGS[@]} -gt 0 ]; then
+  echo "⚠️  Ya tenías estos archivos de contexto y no se tocaron: ${CONTEXT_WARNINGS[*]}"
+  echo "   El agente que los lea no verá las reglas de PROJECT.md. Para unificarlos:"
+  echo "   mové su contenido a PROJECT.md, borrá el archivo y volvé a correr link.sh."
+  echo ""
+fi
 
 if [ ${#LOCAL_WARNINGS[@]} -gt 0 ]; then
   echo "⚠️  Skills locales sin enlazar o desfasadas (revisar a mano):"

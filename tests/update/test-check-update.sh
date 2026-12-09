@@ -52,6 +52,13 @@ C="$W/c"; mkdir -p "$C"; mkseed "$C"; newtag "$C" 1.1.0; mkproj "$C"
 out="$(ADF_TEST_FAIL=1 run "$C" --auto)"
 [ "$(ver "$C")" = 1.0.0 ] && echo "$out" | grep -q 'falló check-adf' && grep -q '"applied":"rollback"' "$C/state/update-check.json" && ok "rollback si check-adf falla" || bad "rollback si check-adf falla ($out)"
 
+# 4b) la versión revertida no se reintenta en la sesión siguiente; --force-check sí
+n="$(grep -c '^== ' "$C/state/update.log")"
+out="$(ADF_TEST_FAIL=1 run "$C" --auto)"
+[ "$(grep -c '^== ' "$C/state/update.log")" = "$n" ] && echo "$out" | grep -q 'no se reintenta' && grep -q '"applied":"rollback"' "$C/state/update-check.json" && ok "tras un rollback no reintenta" || bad "tras un rollback no reintenta ($out)"
+out="$(run "$C" --auto --force-check)"
+[ "$(ver "$C")" = 1.1.0 ] && ok "--force-check reintenta" || bad "--force-check reintenta ($out)"
+
 # 5) toolkit en una rama (sigue main): no se toca
 D="$W/d"; mkdir -p "$D"; mkseed "$D"; newtag "$D" 1.0.1; mkproj "$D"
 git -C "$D/proj/tools/dev-toolkit" checkout -q -B main v1.0.0

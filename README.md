@@ -253,7 +253,7 @@ setup/
 └── lib-version.sh / lib-adf.sh    # funciones compartidas (versiones; lectura de adf.yaml)
 bin/adf                            # comando único
 profiles/                          # perfiles de stack (flutter.md); los aplican los roles según adf.yaml
-docs/                              # versionado.md, adf-yaml.md, migracion.md, release.md, plan/
+docs/                              # versionado.md, adf-yaml.md, migracion.md, release.md, cumplimiento.md, gate-ci-proyectos.md, hooks.md, plan/
 .github/workflows/ci.yml           # pruebas en ubuntu y macOS, dist al día y shellcheck
 VERSION, CHANGELOG.md              # versión vigente y su historial
 .gitattributes                     # fuerza LF en .sh (evita error CRLF en Windows)

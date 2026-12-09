@@ -44,7 +44,7 @@ Primera versión etiquetada. Repo nuevo, sin el historial anterior.
   `install-path`). Encuentra el proyecto desde cualquier subcarpeta y, si se invoca un `adf`
   global, cede al del `tools/dev-toolkit` del proyecto.
 - `tests/run-all.sh` y CI en GitHub Actions (ubuntu y macOS): `agents/dist` al día con
-  `build.sh`, `check-adf` y toda la batería de pruebas; `shellcheck` informativo.
+  `build.sh`, `check-adf` y toda la batería de pruebas; `shellcheck` (nivel error) bloqueante.
 - devpanel: muestra «hay vX.Y.Z», «toolkit actualizado a vX.Y.Z» o el aviso de rollback.
 
 ### Cambiado

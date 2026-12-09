@@ -13,5 +13,5 @@ Se lee primero al iniciar sesión. Una línea por fase. Plan: `docs/plan/PLAN-AD
 | 5 — Comando `adf` y verificación | parcial | 2026-12-09 | (esta rama) | `bin/adf` delgado sobre los scripts existentes. Hecho: `adf check --json`, `new-standard`, hook pre-push (opt-in) y denylist. Pendiente: `adf report`. Además: auto-actualización PATCH/MINOR al iniciar sesión (`8c28706`). |
 | 6 — Validator aislado | pendiente | — | — | — |
 | 7 — Hooks del CLI | pendiente | — | — | Base: 0.6. |
-| 8 — CI y banco de pruebas | parcial | 2026-12-09 | (esta rama) | `ci.yml` (ubuntu y macOS) y `tests/run-all.sh`. Pendiente: Windows, fixtures por topología, shellcheck bloqueante. |
+| 8 — CI y banco de pruebas | parcial | 2026-12-09 | (esta rama) | `ci.yml` (ubuntu y macOS) y `tests/run-all.sh`. Pendiente: Windows, fixtures por topología, shellcheck bloqueante (hecho). |
 | 9 — Documentación y release | pendiente | — | — | — |

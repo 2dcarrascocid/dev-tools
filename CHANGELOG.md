@@ -56,6 +56,10 @@ versionado según [`docs/versionado.md`](docs/versionado.md).
   Windows (Windows experimental, no bloquea), y escaneo de secretos del propio repo.
 - Release automático: al empujar un tag `vX.Y.Z`, `release.yml` crea el release de GitHub con la sección del CHANGELOG.
 
+### Agregado
+- `docs/cumplimiento.md` (qué evita cada capa y si depende del modelo) y `docs/gate-ci-proyectos.md`
+  (guía para llevar el gate al pipeline de cada proyecto: GitHub Actions, Azure Pipelines y otras).
+
 ## [1.1.0] - 2026-12-09
 
 ### Agregado

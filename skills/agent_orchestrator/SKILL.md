@@ -27,6 +27,12 @@ Pedidos de una sola skill o Validator ("¿es seguro?", "probá que funcione",
 "¿pasa el gate?") van directo. Si no se sabe la capa o la plataforma (web o
 móvil), preguntá.
 
+## Secretos y contexto
+La sesión principal sigue la misma regla que los roles
+(`agents/shared/_blocks/secretos.md`): si el proyecto tiene `.devkit.yml`, no
+lee `.env` reales y usa credenciales solo con `devkit secrets run`; ante un
+identificador que no coincide, se detiene y pregunta.
+
 ## Flujo
 
 0. **Negocio con graphify, siempre primero.** Buscá `graphify-out/graph.json`

@@ -31,13 +31,37 @@ jobs:
       - name: Pruebas
         run: bash tests/run-all.sh
 
+  devkit-secrets:
+    # Windows corre solo estas pruebas; el resto del toolkit sigue en ubuntu y macOS.
+    name: devkit secrets (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.9', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Pruebas (op simulado)
+        run: python -B -m unittest discover -s tests/devkit_secrets -v
+      - name: Lanzador sh (Linux y Git Bash)
+        shell: bash
+        run: bin/devkit --help
+      - name: Lanzador de PowerShell / cmd
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: bin\devkit.cmd --help
+
   shellcheck:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: shellcheck (solo errores)
         run: |
-          git ls-files -z '*.sh' bin/adf | xargs -0 shellcheck -S error
+          git ls-files -z '*.sh' bin/adf bin/devkit | xargs -0 shellcheck -S error
 
   humo:
     name: humo ${{ matrix.topologia }} (${{ matrix.os }})

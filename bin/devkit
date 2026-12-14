@@ -1,0 +1,17 @@
+#!/bin/sh
+# Lanzador de devkit para Mac, Linux y Git Bash: busca un Python >= 3.9.
+self=$0
+while [ -L "$self" ]; do
+  d=$(cd "$(dirname "$self")" && pwd)
+  self=$(readlink "$self")
+  case "$self" in /*) ;; *) self="$d/$self" ;; esac
+done
+dir=$(cd "$(dirname "$self")" && pwd -P)
+for py in python3 python "py -3"; do
+  # Ejecutarlo descarta el alias de la Microsoft Store, que existe pero no corre.
+  if $py -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' >/dev/null 2>&1; then
+    exec $py -I -B "$dir/devkit.py" "$@"
+  fi
+done
+echo "devkit: se necesita Python 3.9 o posterior en el PATH." >&2
+exit 127

@@ -149,6 +149,8 @@ puede activar el coordinador sola, pero no siempre lo hace.
   `app_documentation` (manuales de usuario, administrador y TI que se
   actualizan con cada cambio y se exportan a Word con la marca del sitio,
   capturas de pantalla y control de versiones; al hacer push se regeneran).
+- **Secretos por contexto** (`devkit secrets`): secretos en 1Password, un contexto
+  por proyecto y entorno, validación antes de ejecutar y de commitear.
 - **Modo Resolutivo**: los agentes deciden solos lo menor y se detienen a
   preguntar en lo delicado (seguridad, base de datos, contratos, borrados,
   dependencias). Lo que deciden solos queda pendiente de tu aprobación.
@@ -255,7 +257,7 @@ monorepo — ver "Topologías de proyecto soportadas" más abajo.
 ```
 agents/
 ├── shared/                        # cuerpo del prompt por rol, provider-agnostic
-│   └── _blocks/modo-resolutivo.md # bloque común a los 6 roles (fuente única, ver check-adf.sh)
+│   └── _blocks/                   # bloques comunes a los 6 roles: modo-resolutivo.md y secretos.md (ver check-adf.sh)
 ├── frontmatter/{claude,gemini,codex,copilot,opencode}/  # config específica por CLI
 ├── dist/{claude,gemini,codex,copilot,opencode}/    # generado por build.sh — esto es lo que se symlinkea
 ├── models.conf                    # modelo por nivel (planificador/ejecutor/validador) y CLI
@@ -305,6 +307,7 @@ setup/
 ├── release-check.sh               # verifica las precondiciones de un release y imprime los comandos
 └── lib-version.sh / lib-adf.sh    # funciones compartidas (versiones; lectura de adf.yaml)
 bin/adf                            # comando único
+bin/devkit, devkit.cmd             # lanzadores de `devkit secrets` (código en devkit/secrets/, Python)
 profiles/                          # perfiles de stack (flutter.md); los aplican los roles según adf.yaml
 docs/                              # versionado.md, adf-yaml.md, migracion.md, release.md, cumplimiento.md, gate-ci-proyectos.md, hooks.md, plan/
 .github/workflows/ci.yml           # pruebas en ubuntu y macOS, dist al día y shellcheck
@@ -363,6 +366,70 @@ su formato):
 
 `check-adf.sh --project` lista los hooks y permisos amplios de la config de
 agentes (check 16) para que los revises.
+
+## Secretos por contexto (`devkit secrets`)
+
+Los secretos viven en 1Password, no en archivos `.env`. Cada proyecto declara su
+contexto y solo versiona referencias `op://`. Reglas: `standards/secretos.md`.
+
+### Instalar (una vez por máquina)
+
+| | macOS | Windows | Linux |
+|---|---|---|---|
+| 1Password CLI | `brew install 1password-cli` | `winget install -e --id AgileBits.1Password.CLI` | [guía oficial](https://developer.1password.com/docs/cli/get-started) |
+| gitleaks >= 8.19 | `brew install gitleaks` | `winget install -e --id Gitleaks.Gitleaks` | [releases](https://github.com/gitleaks/gitleaks/releases) |
+| Python >= 3.9 | incluido | `winget install -e --id Python.Python.3.12` | gestor de paquetes |
+
+En la app de 1Password activa Ajustes → Desarrollador → «Integrar con 1Password CLI».
+
+### Primer uso (en la raíz del proyecto)
+
+1. Crea en 1Password una bóveda para el contexto, con nombre sin tildes
+   (p. ej. `empresa-proyecto-dev`), y guarda ahí los secretos.
+2. Define un atajo y genera los archivos (pregunta nombres, nunca valores):
+
+```bash
+alias devkit="bash '$PWD/tools/dev-toolkit/bin/devkit'"   # PowerShell: tools\dev-toolkit\bin\devkit.cmd
+devkit secrets init                  # crea .devkit.yml y .env.tpl
+devkit secrets doctor                # OK / ADVERTENCIA / ERROR, sin valores
+devkit secrets hooks install         # pre-commit: bloquea .env y secretos
+devkit secrets run -- npm start      # doctor + op run con las variables del contexto
+```
+
+| Comando | Qué hace |
+|---|---|
+| `whoami` | contexto, bóveda, cuenta de `op` y modo (usuario o service account) |
+| `scan [--history]` | gitleaks sobre los archivos del repo o su historial |
+| `hooks uninstall` | quita el pre-commit de devkit |
+
+Commitea `.devkit.yml` y `.env.tpl`. Borra o ignora el `.env` anterior **después**
+de comprobar que `run` funciona, y rota lo que alguna vez se haya commiteado.
+
+### Contextos
+
+Un contexto es `empresa-proyecto-entorno` (`dev`, `test`, `qa`, `staging`,
+`prod`) con su cuenta y su bóveda. Exporta `DEVKIT_CONTEXT` en la terminal o
+sesión de agente que trabaje en él: si no coincide con el `.devkit.yml` del
+proyecto, todo se detiene antes de consultar 1Password.
+
+**Límite:** con tu sesión de `op` abierta, un proceso puede llamar `op read`
+sobre cualquier bóveda. Para aislar de verdad a un agente, dale una *service
+account* con acceso solo a la bóveda del contexto
+(`OP_SERVICE_ACCOUNT_TOKEN` en su sesión). El enmascarado de `op run` tampoco
+impide que un comando transforme un valor y lo muestre.
+
+### Problemas en Windows
+
+| Síntoma | Solución |
+|---|---|
+| `devkit: se necesita Python 3.9` | instala Python y abre otra terminal; el alias de la Microsoft Store no sirve |
+| `1Password CLI no está instalado` tras instalarlo | abre una terminal nueva para refrescar el `PATH` |
+| `sin sesión de op` | app de 1Password abierta, desbloqueada y con la integración CLI activa; o `op signin` |
+| WSL no ve la app | instala `op` en Windows y trabaja desde Git Bash o PowerShell: la integración no sirve para el `op` de Linux |
+| El commit pasa con «No se escaneó» | el editor no ve gitleaks en su `PATH` |
+| `ADF_HOOKS=off` o `--no-verify` | solo excepcional: saltan el bloqueo de secretos |
+
+Cómo verificar en cada sistema: `docs/devkit-secrets-verificacion.md`.
 
 ## Commits del toolkit
 
@@ -450,6 +517,7 @@ Genéricos, en `standards/`. Cada proyecto los lee desde
 | `db-postgres.md` | PG | Tipos, claves, índices y RLS, solo si el motor es PostgreSQL |
 | `testing-e2e.md` | ETE | Pruebas E2E y nivel de cada prueba (lo usa `qa-tester`) |
 | `frontend-react.md` | RCT | Hooks, estado y pruebas de componentes, solo si el frontend es React |
+| `secretos.md` | SEC | Toda tarea con credenciales, variables de entorno o archivos `.env*` |
 
 Cada uno tiene `## Escenarios` con IDs `<PREFIJO>-NN`: los tests nombran el ID
 que cubren y `qa-tester` verifica la conformidad. Plantilla en

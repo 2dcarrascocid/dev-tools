@@ -46,7 +46,9 @@ combine() {
     fm=$(cat "$1")
   fi
   { printf '%s\n' "$fm"; cat "$2"; } | sed -e '/^<!-- adf:modo-resolutivo:start -->$/d' \
-                                           -e '/^<!-- adf:modo-resolutivo:end -->$/d'
+                                           -e '/^<!-- adf:modo-resolutivo:end -->$/d' \
+                                           -e '/^<!-- adf:secretos:start -->$/d' \
+                                           -e '/^<!-- adf:secretos:end -->$/d'
 }
 
 # Claude, Gemini y OpenCode: subagentes, un archivo .md por rol

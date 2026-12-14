@@ -7,6 +7,9 @@ versionado según [`docs/versionado.md`](docs/versionado.md).
 ## [Sin publicar]
 
 ### Agregado
+- `devkit secrets` (`bin/devkit`, `bin/devkit.cmd`; Python 3.9+, sin dependencias): `init`, `doctor`, `run`, `whoami`, `scan` y `hooks` sobre 1Password CLI, con contexto por proyecto (`.devkit.yml`) y plantilla de referencias `op://` (`.env.tpl`).
+- Standard `secretos.md` (SEC) y regla «Secretos y contexto» en los 6 roles (`agents/shared/_blocks/secretos.md`, check 3 de `check-adf.sh`).
+- `adf_gate`, `check-adf.sh`, `secrets_scanner` y el hook de política aceptan un `.env.tpl` que solo tiene referencias `op://`.
 - devpanel: soporte de OpenCode (lee `opencode.db` en solo lectura; tokens, subagentes por rol y consultas a graphify). Requiere Node 22.13 o superior; sin él, la fuente se omite.
 - Perfiles `postgres`, `vue` y `angular-ngrx` (`profiles/`), y la sección «Perfil de stack» en `frontend-dev`, `backend-dev` y `db-architect`.
 - Banco de pruebas de comportamiento (`tests/banco/`): proyecto con 5 defectos plantados, `correr.sh`, `evaluar.sh` y la regla de `docs/versionado.md` (una MINOR o MAJOR no se publica si detecta menos).

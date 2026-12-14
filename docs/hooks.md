@@ -6,7 +6,7 @@ Los hooks son rápidos (< 5 s salvo tests), no usan red y se apagan con `ADF_HOO
 
 | Evento ADF | Qué hace |
 |---|---|
-| `pre-edit` | Bloquea escribir credenciales (`.env`, `*.pem`, `*.key`, keystores, `id_rsa*`, `google-services.json`…; los `.example`/`.sample`/`.template` pasan), `agents/dist/` y `tools/dev-toolkit/`. |
+| `pre-edit` | Bloquea escribir credenciales (`.env`, `*.pem`, `*.key`, keystores, `id_rsa*`, `google-services.json`…; los `.example`/`.sample`/`.template` y `.env.tpl`, que solo lleva referencias `op://`, pasan), `agents/dist/` y `tools/dev-toolkit/`. |
 | `post-edit` | Corre `eslint` local sobre el archivo tocado (JS/TS/Vue) si el proyecto lo tiene; el error vuelve al agente. Sin eslint, no hace nada. |
 | `stop` | Corre `adf check` (`check-adf.sh --project`); si falla, el agente recibe el motivo y sigue trabajando (no puede declarar la tarea cerrada). Con `stop_hook_active` no reintenta, para no entrar en bucle. |
 

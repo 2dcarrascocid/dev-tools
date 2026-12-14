@@ -79,6 +79,17 @@ gate . --quick --checks secrets;                  expect "JSON con placeholder: 
 echo "{\"password\": \"$(rep m 24)\"}" > real.json; git add -A
 gate . --quick --checks secrets;                  expect "JSON con secreto: FAIL" 1 "real.json"
 
+# .env.tpl de `devkit secrets`: se versiona solo si todo son referencias op://.
+newrepo tpl; cd "$WORK/tpl"
+printf '# refs\nA_TOKEN=op://boveda-dev/api/token\nexport B_PASSWORD="op://Boveda Dev/db/admin/password"\n' > .env.tpl
+git add -f .env.tpl; gate . --quick --checks secrets
+expect ".env.tpl solo con referencias: PASS" 0 "PASS"
+for mala in 'B_URL=literal-inventado' 'B_URL=op://boveda-dev/api' 'B_URL=op://${V}/a/b' 'B_URL=op://a/b/c d=e'; do
+  printf 'A_TOKEN=op://boveda-dev/api/token\n%s\n' "$mala" > .env.tpl
+  git add -f .env.tpl; gate . --quick --checks secrets
+  expect ".env.tpl con '$mala': FAIL" 1 "env-versionado"
+done
+
 newrepo c; cd "$WORK/c"; echo "const x = 1;" > a.js; git add -A
 gate . --quick --checks secrets;                  expect "sin secreto: PASS" 0 "PASS"
 mkdir -p api web; echo "k=$AKEY" > api/in.js; echo "k=$AKEY" > web/out.js; git add -A

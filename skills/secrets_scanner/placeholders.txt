@@ -15,3 +15,5 @@ dummy
 placeholder
 replace
 ^(password|pass|secret|postgres|root|user|admin|test)$
+# Referencia de 1Password (op://bóveda/elemento/[sección/]campo): no es un valor.
+^op://[a-z0-9_. -]+(/[a-z0-9_. -]+)(/[a-z0-9_. -]+)(/[a-z0-9_. -]+)?([?][a-z-]+=[a-z0-9-]+)?$

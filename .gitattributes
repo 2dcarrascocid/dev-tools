@@ -14,3 +14,11 @@ skills/**/*.txt text eol=lf
 *.mjs text eol=lf
 *.json text eol=lf
 skills/**/hooks/* text eol=lf
+
+# devkit (Python) y sus plantillas: LF en todas las máquinas. Los lanzadores de
+# bin/ no tienen extensión; el de PowerShell/cmd va con CRLF, como espera cmd.
+*.py text eol=lf
+*.yml text eol=lf
+*.tpl text eol=lf
+bin/* text eol=lf
+*.cmd text eol=crlf

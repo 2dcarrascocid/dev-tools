@@ -35,6 +35,9 @@ check() {
   printf '%s\t%s\n' "$1" "$2" >> "$EXPECT"
 }
 
+check -               "referencia op://" "PROYECTO_API_TOKEN=op://boveda-dev/api/token"
+check -               "referencia op:// con sección, comillas y espacios" "PROYECTO_API_SECRET=\"op://Boveda Dev/api/prod/secret\""
+check nombre-sensible "op:// incompleta" "PROYECTO_API_TOKEN=op://boveda-dev/api"
 check private-key "clave privada PEM" "TLS_KEY=-----BEGIN ""RSA PRIVATE KEY-----"
 check -           "cabecera de clave pública" "TLS_CERT=-----BEGIN PUBLIC KEY-----"
 

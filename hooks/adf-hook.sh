@@ -22,7 +22,7 @@ case "$EVENT" in
     b=$(basename "$f")
     why=""
     case "$b" in
-      .env.example|.env.sample|.env.template|*.example|*.sample|*.template) ;;
+      .env.example|.env.sample|.env.template|.env.tpl|*.example|*.sample|*.template) ;;  # .env.tpl: solo referencias op://
       .env|.env.*|*.pem|*.key|*.p12|*.pfx|*.keystore|*.jks|id_rsa*|id_ed25519*|credentials*|key.properties|google-services.json|GoogleService-Info.plist)
         why="archivo de credenciales ($b): no se edita desde un agente; hacelo vos y no lo versiones" ;;
     esac

@@ -312,7 +312,7 @@ done
 end_check
 
 # ---------- 3. Bloque canónico de Modo Resolutivo ----------
-begin_check "3. Bloque canónico de Modo Resolutivo (_blocks/modo-resolutivo.md)"
+begin_check "3. Bloques comunes de los roles (Modo Resolutivo y secretos)"
 if [ ! -f "$BLOCK" ]; then
   fail "$(rel "$BLOCK"): no existe la fuente del bloque"
 else
@@ -367,6 +367,45 @@ else
       note "fix   $where: bloque resincronizado"
     else
       fail "$where: el bloque difiere del canónico (corregible con --fix)"
+    fi
+  done
+fi
+# Segundo bloque común (secretos): mismo criterio que el anterior. --fix lo
+# resincroniza o lo inserta tras el de Modo Resolutivo.
+SBLOCK="$ROOT/agents/shared/_blocks/secretos.md"
+S_START="<!-- adf:secretos:start -->"
+S_END="<!-- adf:secretos:end -->"
+if [ ! -f "$SBLOCK" ]; then
+  fail "$(rel "$SBLOCK"): no existe la fuente del bloque"
+else
+  for role in $(roles); do
+    f="$ROOT/agents/shared/$role.md"
+    where=$(rel "$f")
+    starts=$(grep -cF "$S_START" "$f")
+    ends=$(grep -cF "$S_END" "$f")
+    if [ "$starts" -eq 1 ] && [ "$ends" -eq 1 ]; then
+      awk -v s="$S_START" -v e="$S_END" \
+        '{ sub(/\r$/, "") } $0 == e { p = 0 } p { print } $0 == s { p = 1 }' "$f" > "$TMPD/sblk"
+      cmp -s "$TMPD/sblk" "$SBLOCK" && continue
+      if [ "$FIX" -eq 1 ]; then
+        awk -v s="$S_START" -v e="$S_END" -v blk="$SBLOCK" '
+          { sub(/\r$/, "") }
+          $0 == s { print; while ((getline l < blk) > 0) print l; skip = 1; next }
+          $0 == e { skip = 0 }
+          !skip { print }
+        ' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+        note "fix   $where: bloque de secretos resincronizado"
+      else
+        fail "$where: el bloque de secretos difiere del canónico (corregible con --fix)"
+      fi
+    elif [ "$starts" -eq 0 ] && [ "$ends" -eq 0 ] && [ "$FIX" -eq 1 ] && grep -qF "$MARK_END" "$f"; then
+      awk -v after="$MARK_END" -v s="$S_START" -v e="$S_END" -v blk="$SBLOCK" '
+        { sub(/\r$/, ""); print }
+        $0 == after { print ""; print s; while ((getline l < blk) > 0) print l; print e }
+      ' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+      note "fix   $where: bloque de secretos insertado"
+    else
+      fail "$where: falta el bloque de secretos o sus marcadores están mal formados"
     fi
   done
 fi
@@ -786,9 +825,15 @@ else
     fi
   done
   [ "$seen" -eq 1 ] || note "sin archivos de config de agentes en el proyecto (nada que revisar)"
-  # d) .env versionados (excluye .env.example / .sample / .template / .dist)
+  # d) .env versionados (excluye .env.example / .sample / .template / .dist, y
+  #    .env.tpl cuando solo tiene referencias op://)
   if git -C "$PROJECT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     for e in $(git -C "$PROJECT" ls-files | grep -E '(^|/)\.env(\.[^/]*)?$' | grep -vE '\.(example|sample|template|dist)$'); do
+      case "/$e" in
+        */.env.tpl)
+          ref="(export[[:space:]]+)?[A-Za-z_][A-Za-z0-9_]*[[:space:]]*=[[:space:]]*[\"']?op://[^\"'$]+[\"']?"
+          git -C "$PROJECT" show ":$e" 2>/dev/null | tr -d '\r' | grep -qvE "^[[:space:]]*(#.*|$ref)?[[:space:]]*$" || continue ;;
+      esac
       warn "$e: archivo .env versionado (¿tiene valores reales? usar secrets_scanner)"
     done
   fi

@@ -187,6 +187,15 @@ build_scan_list() {
   SCAN_BASE="$base"; SCAN_N="$n"; SCAN_BY_DESIGN="$by_design"; SCAN_READY=1
 }
 
+# 0 si cada línea del archivo es comentario, está vacía o es NOMBRE=op://...
+# (plantilla de `devkit secrets`, que sí se versiona).
+only_refs() {
+  local ref part='[A-Za-z0-9_. -]+'
+  [ -f "$1" ] || return 1
+  ref="(export[[:space:]]+)?[A-Za-z_][A-Za-z0-9_]*[[:space:]]*=[[:space:]]*[\"']?op://$part(/$part)(/$part)(/$part)?([?][A-Za-z-]+=[A-Za-z0-9-]+)?[\"']?"
+  ! tr -d '\r' < "$1" | grep -qvE "^[[:space:]]*(#.*|$ref)?[[:space:]]*$"
+}
+
 check_secrets() {
   local base list n hits f nl skipped by_design
   nl=$'\n'
@@ -198,9 +207,12 @@ check_secrets() {
     add secrets NO_VERIFICADO "faltan patterns.txt o placeholders.txt de secrets_scanner"; return
   fi
   scan_files "$base" "$TMP/list2"
-  # .env reales (los de ejemplo no cuentan)
+  # .env reales (los de ejemplo no cuentan; .env.tpl solo si todo son referencias op://)
   grep -E '(^|/)\.env(\.[^/]*)?$' "$list" | grep -vE '\.(example|sample|template|dist)$' |
-    sed 's/$/  env-versionado (alta)/' >> "$TMP/hits"
+    while IFS= read -r f; do
+      case "/$f" in */.env.tpl) only_refs "$base/$f" && continue ;; esac
+      printf '%s  env-versionado (alta)\n' "$f"
+    done >> "$TMP/hits"
   sort -u "$TMP/hits" -o "$TMP/hits"
   hits=$(wc -l < "$TMP/hits" | tr -d ' ')
   # grep -I omite en silencio los archivos que considera binarios (UTF-16, con

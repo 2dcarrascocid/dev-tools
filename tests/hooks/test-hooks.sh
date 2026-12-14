@@ -11,6 +11,7 @@ j() { printf '{"hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{
 t "bloquea .env" 2 "$(rc pre-edit "$(j /p/app/.env)")"
 t "bloquea .env.production" 2 "$(rc pre-edit "$(j /p/app/.env.production)")"
 t "permite .env.example" 0 "$(rc pre-edit "$(j /p/app/.env.example)")"
+t "permite .env.tpl (solo referencias)" 0 "$(rc pre-edit "$(j /p/app/.env.tpl)")"
 t "bloquea llave .pem" 2 "$(rc pre-edit "$(j /p/app/server.pem)")"
 t "bloquea agents/dist" 2 "$(rc pre-edit "$(j /p/tk/agents/dist/claude/x.md)")"
 t "bloquea tools/dev-toolkit" 2 "$(rc pre-edit "$(j /p/app/tools/dev-toolkit/setup/link.sh)")"

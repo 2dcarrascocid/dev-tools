@@ -28,7 +28,8 @@ for arg in "$@"; do
     --no-gate) NO_GATE=1 ;;
     --prepush) PREPUSH=1 ;;
     --no-session-hook) NO_SESSION_HOOK=1 ;;
-    *) echo "Error: argumento desconocido '$arg' (válidos: --no-gate, --prepush, --no-session-hook)."; exit 2 ;;
+    --no-cli-hooks) NO_CLI_HOOKS=1 ;;
+    *) echo "Error: argumento desconocido '$arg' (válidos: --no-gate, --prepush, --no-session-hook, --no-cli-hooks)."; exit 2 ;;
   esac
 done
 
@@ -251,6 +252,43 @@ if want claude && [ "${NO_SESSION_HOOK:-0}" != 1 ] && [ -f "$TOOLKIT_DIR/setup/s
   else
     LOCAL_WARNINGS+=("node no está en el PATH: no se instaló el hook SessionStart (devpanel y chequeo de actualizaciones)")
   fi
+fi
+
+# ---------- Hooks de política de Claude Code y Gemini CLI (docs/hooks.md) ----------
+# Bloquean credenciales, agents/dist/ y tools/dev-toolkit/ antes de editar, corren eslint
+# después y exigen `adf check` en verde al terminar. Se fusionan en .claude/settings.json y
+# .gemini/settings.json con node (idempotente, sin pisar nada; JSON ilegible: no se toca y
+# avisa). --no-cli-hooks o NO_CLI_HOOKS=1 los omite; ADF_HOOKS=off los apaga en uso.
+if [ "${NO_CLI_HOOKS:-0}" != 1 ]; then
+  for pair in "claude:.claude/settings.json" "gemini:.gemini/settings.json"; do
+    prov=${pair%%:*}; dest=${pair#*:}
+    want "$prov" || continue
+    tpl="$TOOLKIT_DIR/hooks/$prov/settings.json"
+    [ -f "$tpl" ] || continue
+    if ! command -v node >/dev/null 2>&1; then
+      LOCAL_WARNINGS+=("node no está en el PATH: no se instalaron los hooks de $prov ($dest)"); continue
+    fi
+    mkdir -p "$(dirname "$dest")"
+    CH_MSG="$(node -e '
+      const fs=require("fs"), [tpl,dest]=process.argv.slice(1), mark="adf-hook.sh";
+      let j={};
+      if(fs.existsSync(dest)){ try{ j=JSON.parse(fs.readFileSync(dest,"utf8")||"{}"); }catch(e){ console.log("ILEGIBLE"); process.exit(0);} }
+      const t=JSON.parse(fs.readFileSync(tpl,"utf8")); j.hooks=j.hooks||{}; let added=0;
+      for(const [ev,groups] of Object.entries(t.hooks)){
+        const arr=j.hooks[ev]=j.hooks[ev]||[];
+        if(JSON.stringify(arr).includes(mark)) continue;
+        for(const g of groups) arr.push(g); added++;
+      }
+      if(!added){ console.log("YA"); process.exit(0); }
+      fs.writeFileSync(dest, JSON.stringify(j,null,2)+"\n"); console.log("OK");
+    ' "$tpl" "$dest" 2>/dev/null || echo ERROR)"
+    case "$CH_MSG" in
+      OK)       echo "  ✓ hooks de política de $prov instalados en $dest" ;;
+      YA)       ;;
+      ILEGIBLE) LOCAL_WARNINGS+=("$dest no es JSON válido: no se instalaron los hooks de $prov (fusioná a mano hooks/$prov/settings.json)") ;;
+      *)        LOCAL_WARNINGS+=("no se pudieron instalar los hooks de $prov en $dest") ;;
+    esac
+  done
 fi
 
 # ---------- Contexto del proyecto (siempre, no solo en bootstrap) ----------

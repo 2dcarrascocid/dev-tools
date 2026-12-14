@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "BeforeTool": [
+      { "matcher": "write_file|replace",
+        "hooks": [ { "name": "adf-pre-edit", "type": "command", "command": "bash $GEMINI_PROJECT_DIR/tools/dev-toolkit/hooks/adf-hook.sh pre-edit", "timeout": 10000 } ] }
+    ],
+    "AfterTool": [
+      { "matcher": "write_file|replace",
+        "hooks": [ { "name": "adf-post-edit", "type": "command", "command": "bash $GEMINI_PROJECT_DIR/tools/dev-toolkit/hooks/adf-hook.sh post-edit", "timeout": 30000 } ] }
+    ],
+    "AfterAgent": [
+      { "hooks": [ { "name": "adf-stop", "type": "command", "command": "bash $GEMINI_PROJECT_DIR/tools/dev-toolkit/hooks/adf-hook.sh stop", "timeout": 30000 } ] }
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+version: 1
+mode: quick
+strict: false
+timestamp: 2026-12-14T10:16:39-03:00
+commit: de721f0
+dirty: true
+dir: "."
+stack: desconocido
+checks:
+  - {id: secrets, estado: PASS, detalle: "8 archivo(s) listados, 8 escaneados (0 omitidos por diseño: lockfiles, binarios, minificados)"}
+resultado: PASS
+no_verificado:
+  []

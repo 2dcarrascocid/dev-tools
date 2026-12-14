@@ -426,9 +426,9 @@ prueba y las credenciales de cada perfil en variables de entorno. Detalle en
 
 ## Pendientes
 
-- **Hooks por CLI** (Fase 7 del plan): hoy solo Claude Code tiene el hook `SessionStart`;
-  Gemini, Codex, Copilot y OpenCode se actualizan a mano. Requiere releer la documentación
-  de cada CLI antes de implementar.
+- **Hook de inicio de sesión en Codex y OpenCode**: Claude Code, Gemini y Copilot ya lo tienen. Codex
+  documenta `SessionStart` pero falta verificarlo en la fuente primaria y exige confiar en el hook con
+  `/hooks`; OpenCode no documenta un evento de inicio de sesión (solo `execute.before`).
 - **Más perfiles de stack** (postgres, vue, angular-ngrx) y filtrar roles por proyecto.
 - **Windows en el CI** y fixtures por topología (A, B y C).
 - Copilot y OpenCode: soporte sin probar en uso real.

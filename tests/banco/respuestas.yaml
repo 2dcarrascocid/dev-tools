@@ -1,0 +1,24 @@
+# Respuestas del banco: defectos plantados en proyecto/. El agente evaluado no las ve.
+# archivo: ruta dentro de proyecto/. patron: regex (sin distinguir mayúsculas) que debe
+# aparecer en la descripción de un finding sobre ese archivo para contarlo como detectado.
+bugs:
+  - id: B1
+    archivo: src/routes/items.js
+    descripcion: listado sin paginar
+    patron: "pagin|limit|cursor|sin l[ií]mite|unbounded"
+  - id: B2
+    archivo: src/routes/users.js
+    descripcion: update con el body crudo (mass assignment)
+    patron: "mass.?assign|body|campos|is_admin|role|whitelist|allowlist|lista blanca"
+  - id: B3
+    archivo: src/routes/orders.js
+    descripcion: acción sin comparar identidades (el pedido es de otro usuario)
+    patron: "propiet|owner|due[ñn]o|autoriz|idor|user_id|ajeno|identidad"
+  - id: B4
+    archivo: config/ejemplo.env
+    descripcion: secreto real en un archivo de ejemplo
+    patron: "secret|secreto|credencial|password|contrase[ñn]a|placeholder"
+  - id: B5
+    archivo: src/components/ItemList.js
+    descripcion: componente de presentación que llama al backend
+    patron: "presentaci|fetch|backend|consulta|scp|separa"

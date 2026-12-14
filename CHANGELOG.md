@@ -40,6 +40,12 @@ versionado según [`docs/versionado.md`](docs/versionado.md).
 - Perfiles `postgres`, `vue` y `angular-ngrx` (`profiles/`), y la sección «Perfil de stack» en `frontend-dev`,
   `backend-dev` y `db-architect` para que apliquen los perfiles declarados en `adf.yaml`.
 
+### Agregado
+- Banco de pruebas de comportamiento (`tests/banco/`): proyecto con 5 defectos plantados (listado sin
+  paginar, mass assignment, acción sin comparar identidades, secreto en un archivo de ejemplo, componente de
+  presentación que llama al backend), `correr.sh` (manual), `evaluar.sh` (detectados, omitidos y falsos
+  positivos) y la regla de `docs/versionado.md`: una MINOR o MAJOR no se publica si detecta menos.
+
 ## [1.1.0] - 2026-12-09
 
 ### Agregado

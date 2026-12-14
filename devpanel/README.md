@@ -1,6 +1,6 @@
 # devpanel: sala de agentes
 
-Panel local que muestra en vivo qué hacen tus CLIs (Claude Code, Gemini CLI, Codex CLI) y los 5 roles del ADF: quién está trabajando, en qué tarea, el avance, los tokens que gastó y el uso de graphify. Cada agente es una persona animada en su escritorio.
+Panel local que muestra en vivo qué hacen tus CLIs (Claude Code, Gemini CLI, Codex CLI, OpenCode) y los 5 roles del ADF: quién está trabajando, en qué tarea, el avance, los tokens que gastó y el uso de graphify. Cada agente es una persona animada en su escritorio.
 
 - Sin dependencias: solo Node.js 18 o superior (ya lo tienes en Mac y Windows).
 - Todo local: lee archivos de tu máquina y sirve el panel en `127.0.0.1:7777`. No sale nada a internet, salvo la fuente tipográfica de Google Fonts.
@@ -16,7 +16,7 @@ bash tools/dev-toolkit/devpanel/install.sh
 
 `install.sh` agrega un bloque `# >>> devpanel >>>` a `~/.bashrc` (y a `~/.zshrc` si existe) y crea `~/.devpanel/config.json`. Puedes correrlo varias veces sin que se duplique nada. Si lo llamas desde `link.sh`, el panel queda instalado en cada máquina al hacer `update.sh` + `link.sh`.
 
-Después abre una terminal nueva y ejecuta `claude`, `gemini` o `codex`. **El panel se abre solo** en una ventana sin barra de direcciones (Chrome, Edge o Brave en modo `--app`; si no hay ninguno, el navegador por defecto). Si el panel ya estaba abierto, no abre otro.
+Después abre una terminal nueva y ejecuta `claude`, `gemini`, `codex` u `opencode`. **El panel se abre solo** en una ventana sin barra de direcciones (Chrome, Edge o Brave en modo `--app`; si no hay ninguno, el navegador por defecto). Si el panel ya estaba abierto, no abre otro.
 
 ## Comandos
 
@@ -60,6 +60,7 @@ El servidor se apaga solo después de 3 horas sin que nadie mire el panel. El lo
 | Agentes de Claude Code | Llamadas a `Task`/`Agent` con su `subagent_type`. Si tienen resultado, terminó. Si su registro se movió en los últimos 5 min, está trabajando. Entre 5 y 20 min sin movimiento, aparece detenido (a menudo es una aprobación pendiente) | Alta |
 | Avance % | Último `TodoWrite` del propio subagente (completadas / total). Si el subagente no usa to-do, la barra queda "en curso" sin porcentaje | Alta cuando existe |
 | Codex CLI | `~/.codex/sessions/**/*.jsonl`: `total_token_usage` y roles invocados como `$backend-dev`, etc. | Mejor esfuerzo |
+| OpenCode | `~/.local/share/opencode/opencode.db` (solo lectura): tokens por mensaje, subagentes y comandos de shell. Requiere Node 22.13 o superior | Mejor esfuerzo |
 | Gemini CLI | `~/.gemini/tmp/**`: campos `tokens` y llamadas a subagentes con nombre de rol | Mejor esfuerzo |
 | graphify | `graphify-out/graph.json` (nodos/edges) y comandos `graphify query/path/explain/affected/update`, `/graphify` o `$graphify` en los registros | Alta |
 

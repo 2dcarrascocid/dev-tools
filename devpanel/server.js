@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// devpanel: panel local de agentes para Claude Code, Gemini CLI y Codex CLI.
+// devpanel: panel local de agentes para Claude Code, Gemini CLI, Codex CLI y OpenCode.
 // Sin dependencias. Lee los registros locales de cada CLI y sirve el panel en 127.0.0.1.
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), http = require('http');
@@ -30,13 +30,14 @@ const DEF = {
     { id: 'mobile-dev', c: '#1fa3b8' },
     { id: 'app_documentation', c: '#c2703d' }
   ],
-  cliColors: { Claude: '#ff5a3c', Gemini: '#3f7be0', Codex: '#3a3f47' },
+  cliColors: { Claude: '#ff5a3c', Gemini: '#3f7be0', Codex: '#3a3f47', OpenCode: '#17a398' },
   otherColor: '#9a7b5f',
   projects: ENV_PROJECT && normEnvProjectDir ? { [ENV_PROJECT]: normEnvProjectDir } : {},  // project-specific mode
   sources: {
     claude: path.join(HOME, '.claude', 'projects'),
     codex: path.join(HOME, '.codex', 'sessions'),
-    gemini: path.join(HOME, '.gemini', 'tmp')
+    gemini: path.join(HOME, '.gemini', 'tmp'),
+    opencode: path.join(process.env.XDG_DATA_HOME || path.join(HOME, '.local', 'share'), 'opencode', 'opencode.db')
   }
 };
 function loadCfg() {
@@ -215,6 +216,38 @@ function parseGemini(p) {
   return d;
 }
 
+// ---------- OpenCode: ~/.local/share/opencode/opencode.db (SQLite, requiere Node >= 22.13) ----------
+function readOpenCode(file, since) {
+  if (!fs.existsSync(file)) return null;
+  let db;
+  try {
+    const { DatabaseSync } = require('node:sqlite');
+    db = new DatabaseSync(file, { readOnly: true });
+    const json = s => { try { return JSON.parse(s) || {}; } catch (e) { return {}; } };
+    const sessions = new Map(db.prepare('select id, parent_id, directory, time_updated, time_busy, time_idle from session_v2 where time_updated >= ?').all(since)
+      .map(s => [s.id, { ...s, last: s.time_updated, tok: 0 }]));
+    const usage = [];
+    for (const m of db.prepare("select session_id, time_created, time_updated, data from session_message where type = 'assistant' and time_updated >= ?").all(since)) {
+      const s = sessions.get(m.session_id);
+      if (s && m.time_updated > s.last) s.last = m.time_updated;
+      const k = json(m.data).tokens;
+      if (!k || m.time_created < since) continue;
+      const c = k.cache || {};
+      const tok = (k.input || 0) + (k.output || 0) + (k.reasoning || 0) + (c.write || 0);
+      if (s) s.tok += tok;
+      usage.push({ t: m.time_created, tok, cr: c.read || 0 });
+    }
+    const calls = [], graph = [];
+    for (const p of db.prepare("select session_id, time_created, data from session_part where type = 'tool' and time_created >= ?").all(since)) {
+      const j = json(p.data), st = j.state || {}, inp = st.input || {};
+      if (j.name === 'subagent' && inp.agent) calls.push({ session: p.session_id, child: (st.metadata || {}).sessionID, type: inp.agent, desc: inp.description || '', t: p.time_created, status: st.status });
+      else if (j.name === 'shell' && isGraphifyCmd(inp.command)) graph.push({ t: p.time_created, cmd: String(inp.command).slice(0, 120) });
+    }
+    return { sessions, usage, calls, graph };
+  } catch (e) { return null; } // Node sin node:sqlite, base bloqueada o esquema distinto
+  finally { if (db) db.close(); }
+}
+
 // ---------- graphify-out/graph.json ----------
 function graphStats(root) {
   for (const cand of [path.join(root, 'graphify-out', 'graph.json'), path.join(path.dirname(root), 'graphify-out', 'graph.json')]) {
@@ -231,7 +264,7 @@ function graphStats(root) {
 function collect() {
   const since = midnight(), now = NOW();
   const act = CFG.activeMinutes * 60e3, stale = CFG.staleMinutes * 60e3;
-  const usage = [], graph = [], feed = [], cli = { Claude: 0, Gemini: 0, Codex: 0 };
+  const usage = [], graph = [], feed = [], cli = { Claude: 0, Gemini: 0, Codex: 0, OpenCode: 0 };
   let cacheRead = 0;
   const desks = new Map();
   const desk = (id, base) => { if (!desks.has(id)) desks.set(id, { id, tok: 0, closed: 0, calls: [], ...base }); return desks.get(id); };
@@ -313,6 +346,33 @@ function collect() {
     }
   }
 
+  // OpenCode
+  const oc = readOpenCode(CFG.sources.opencode, since);
+  if (oc) {
+    for (const u of oc.usage) { usage.push(u); cli.OpenCode += u.tok; cacheRead += u.cr; }
+    for (const s of oc.sessions.values()) {
+      if (s.directory) cwds.add(s.directory);
+      const dk = desk('cli-OpenCode', { n: 'OpenCode', kind: 'cli', cli: 'OpenCode', c: CFG.cliColors.OpenCode });
+      if (s.parent_id) continue; // los subagentes suman en el escritorio de su rol
+      dk.tok += s.tok;
+      if (!dk.last || s.last > dk.last) { dk.last = s.last; dk.p = projectOf(s.directory); }
+    }
+    for (const g of oc.graph) { graph.push(g); feed.push({ t: g.t, msg: `OpenCode consultó graphify: ${g.cmd}` }); }
+    for (const c of oc.calls) {
+      const child = oc.sessions.get(c.child), parent = oc.sessions.get(c.session);
+      const last = Math.max(c.t, child ? child.last : 0);
+      // una llamada en segundo plano se marca completa al lanzarse: manda el estado de la sesión hija
+      const done = c.status === 'error' || (child ? child.time_idle != null && child.time_idle >= (child.time_busy || 0) : c.status === 'completed');
+      const st = done ? 'done' : (now - last < act ? 'working' : (now - last < stale ? 'waiting' : 'idle'));
+      const role = roleOf(c.type);
+      const dk = desk(role || 'otros', role ? { n: role, kind: 'role', c: (CFG.roles.find(r => r.id === role) || {}).c } : { n: 'otros subagentes', kind: 'other', c: CFG.otherColor });
+      const tok = child ? child.tok : 0;
+      dk.calls.push({ t: c.t, last, st, task: c.desc || c.type, p: projectOf((child || parent || {}).directory), cli: 'OpenCode', tok, pr: done ? 100 : null });
+      dk.tok += tok; if (done) dk.closed++;
+      feed.push({ t: c.t, msg: `${role || c.type} (OpenCode) empezó: ${c.desc || 'tarea'}` });
+    }
+  }
+
   // escritorios: CLIs con actividad + todos los roles configurados (aunque estén libres)
   for (const r of CFG.roles) desk(r.id, { n: r.id, kind: 'role', c: r.c });
   const order = { working: 0, waiting: 1, done: 2, idle: 3 };
@@ -338,7 +398,7 @@ function collect() {
   const gp = new Map();
   for (const r of roots) { const s = graphStats(r); if (s && !gp.has(norm(s.root))) gp.set(norm(s.root), { name: projectOf(s.root) || path.basename(s.root), ...s }); }
 
-  const tok = cli.Claude + cli.Gemini + cli.Codex;
+  const tok = cli.Claude + cli.Gemini + cli.Codex + cli.OpenCode;
   return {
     mode: 'live', generated: now, update: readUpdate(),
     kpi: { tok, cacheRead, act: agents.filter(a => a.st === 'working').length, total: agents.length, closed: agents.reduce((a, x) => a + (x.closed || 0), 0), q: graph.length, saved: graph.length * CFG.tokensPerGraphifyQuery },
@@ -399,8 +459,8 @@ if (require.main !== module) {
   if (has('--json')) { console.log(JSON.stringify(s, null, 2)); }
   else {
     console.log('devpanel doctor\n');
-    for (const [k, v] of Object.entries(CFG.sources)) console.log(`  ${k.padEnd(7)} ${fs.existsSync(v) ? 'ok  ' : 'falta'} ${v}  (${walk(v, ['.json', '.jsonl'], midnight()).length} archivos de hoy)`);
-    console.log(`\n  tokens hoy: ${s.kpi.tok.toLocaleString('es-CL')}  (Claude ${s.cli.Claude}, Gemini ${s.cli.Gemini}, Codex ${s.cli.Codex})`);
+    for (const [k, v] of Object.entries(CFG.sources)) console.log(`  ${k.padEnd(8)} ${fs.existsSync(v) ? 'ok  ' : 'falta'} ${v}  ${k === 'opencode' ? (readOpenCode(v, midnight()) ? `(${readOpenCode(v, midnight()).sessions.size} sesiones de hoy)` : '(no se pudo leer; requiere Node >= 22.13)') : `(${walk(v, ['.json', '.jsonl'], midnight()).length} archivos de hoy)`}`);
+    console.log(`\n  tokens hoy: ${s.kpi.tok.toLocaleString('es-CL')}  (Claude ${s.cli.Claude}, Gemini ${s.cli.Gemini}, Codex ${s.cli.Codex}, OpenCode ${s.cli.OpenCode})`);
     console.log(`  agentes: ${s.agents.map(a => `${a.n}=${a.st}`).join(', ')}`);
     console.log(`  graphify: ${s.graphify.map(g => `${g.name} ${g.nodes}n/${g.edges}e`).join(', ') || 'sin graphify-out detectado'}  · consultas hoy ${s.kpi.q}`);
   }

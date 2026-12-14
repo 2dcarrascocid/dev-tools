@@ -10,11 +10,11 @@ FAIL=0
 # req <método> <ruta> [cabecera: valor]... -> código HTTP
 req() {
   node -e '
-    const [port, method, path, ...hs] = process.argv.slice(1);
+    const [port, method, p, ...hs] = process.argv.slice(1); const path = "/" + p; // sin barra inicial: Git Bash (MSYS) convertiría "/x" en una ruta de Windows
     const headers = Object.fromEntries(hs.map(h => { const i = h.indexOf(": "); return [h.slice(0, i).toLowerCase(), h.slice(i + 2)]; }));
     const r = require("http").request({ host: "127.0.0.1", port, method, path, headers }, s => { console.log(s.statusCode); s.resume(); });
     r.on("error", () => console.log("sin-conexion")); r.end();
-  ' "$PORT" "$@"
+  ' "$PORT" "$1" "${2#/}" "${@:3}"
 }
 expect() { if [ "$2" = "$3" ]; then echo "ok    $1"; else echo "FAIL  $1: esperado $2, salió $3"; FAIL=1; fi; }
 

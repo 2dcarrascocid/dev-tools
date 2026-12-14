@@ -16,6 +16,59 @@ Claude Code, Gemini CLI, Codex CLI, GitHub Copilot y OpenCode, en Windows,
 Linux o Mac. El toolkit no sabe nada de tu negocio: lo propio de cada
 proyecto vive en el `PROJECT.md` de ese proyecto.
 
+## Inicio rápido
+
+Necesitas `git` y `bash` (en Windows, el que trae Git for Windows). Todo funciona igual en
+Windows, macOS y Linux, con cualquiera de estos CLIs: Claude Code, Gemini CLI, Codex CLI, GitHub
+Copilot y OpenCode. El toolkit **no borra tus archivos**: si ya tienes un `CLAUDE.md`, `.gitignore`
+o ajustes propios, los respeta y solo agrega lo suyo.
+
+**1. Instalarlo en un proyecto que ya existe** (desde la raíz del proyecto):
+
+```bash
+git clone https://github.com/2dcarrascocid/dev-tools.git tools/dev-toolkit
+bash tools/dev-toolkit/setup/link.sh
+```
+
+**2. Abrir tu CLI** (`claude`, `gemini`, `codex` u `opencode`) en esa carpeta y pedir, por ejemplo:
+`detectá el stack de este proyecto y completá PROJECT.md`, y después `/new-task <qué necesitas>`.
+
+**3. Verificar que todo esté sano:** `bash tools/dev-toolkit/setup/check-adf.sh --project .`
+
+**¿Proyecto nuevo?** `bash ~/bootstrap.sh mi-proyecto` (copia antes `setup/bootstrap.sh` a tu `~`).
+
+**Panel en vivo (opcional):** `devpanel/` muestra qué hace cada CLI (Claude, Gemini, Codex y
+OpenCode), los roles del equipo y los tokens del día. Instálalo una vez con
+`bash tools/dev-toolkit/devpanel/install.sh`; después se abre solo al ejecutar el CLI. Detalle en
+`devpanel/README.md`.
+
+## Actualizar el toolkit en tus proyectos
+
+Se actualiza **por proyecto**: cada uno tiene su copia en `tools/dev-toolkit`. Desde la raíz de
+cada proyecto:
+
+```bash
+bash tools/dev-toolkit/setup/update.sh              # última versión estable
+bash tools/dev-toolkit/setup/check-adf.sh --project .   # comprobar que quedó sano
+```
+
+Qué hace `update.sh`: trae las versiones nuevas, pasa a la última etiquetada (`vX.Y.Z`) y vuelve a
+correr `link.sh` para enlazar agentes, skills y hooks nuevos. No toca tus archivos de proyecto
+(`PROJECT.md`, `adf.yaml`, código). Si `tools/dev-toolkit` tiene cambios locales sin commitear, se
+detiene y te lo avisa en vez de pisarlos.
+
+| Quiero… | Comando |
+|---|---|
+| Una versión concreta (ver las que hay con `git -C tools/dev-toolkit tag`) | `bash tools/dev-toolkit/setup/update.sh vX.Y.Z` |
+| Seguir `main` (puede traer cambios sin versionar) | `bash tools/dev-toolkit/setup/update.sh --main` |
+| Aceptar un salto MAJOR o bajar de versión | agrega `--force` |
+| Ver en qué versión estoy | `cat tools/dev-toolkit/VERSION` |
+| Que se actualice solo | queda activo por defecto: PATCH y MINOR se aplican al abrir una sesión de Claude Code, Gemini o Copilot (se controla con `adf_version` en `adf.yaml`, ver `docs/adf-yaml.md`) |
+
+Si algo sale mal, `check-adf.sh` dice qué falta y `update.sh vX.Y.Z` (con `--force`) vuelve a una
+versión anterior. Si el proyecto aún no tiene `update.sh` (versiones muy viejas), usa la ruta manual
+de abajo. Para una **máquina nueva** o tras clonar el proyecto, basta repetir el paso 1 del inicio rápido.
+
 ## Cómo se usa
 
 | Comando | Qué hace |
@@ -513,18 +566,16 @@ prácticas:
 Symlinks nativos, sin configuración adicional. Si `link.sh` falla ahí, es un
 problema real (permisos, ruta rota) y no el bug de MSYS de arriba.
 
-## Actualizar el toolkit en un proyecto existente
+## Actualización manual (sin `update.sh`)
 
 ```bash
 cd tools/dev-toolkit
-git fetch origin
+git fetch --tags origin
 git log HEAD..origin/main --oneline   # ver qué trae antes de aplicar
 git merge origin/main --ff-only
 cd ../..
 bash tools/dev-toolkit/setup/link.sh  # re-symlinkea por si hay agentes/skills nuevos
 ```
-
-`update.sh` hace esto mismo en un paso.
 
 ## Base de conocimiento (graphify)
 

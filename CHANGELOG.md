@@ -26,6 +26,8 @@ versionado según [`docs/versionado.md`](docs/versionado.md).
   para cerrar. `link.sh` los fusiona en `.claude/settings.json` y `.gemini/settings.json`
   (`--no-cli-hooks` los omite). Codex queda pendiente: su documentación no se pudo leer.
 
+## [1.2.0] - 2026-12-09
+
 ### Agregado
 - Hooks de inicio de sesión para Gemini CLI (`.gemini/settings.json`, evento `SessionStart`) y Copilot
   (`.github/hooks/adf-session.json`, evento `sessionStart`, excluido de git): dejan el devpanel arriba y

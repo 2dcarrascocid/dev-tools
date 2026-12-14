@@ -12,11 +12,11 @@ _devpanel_detect_project() {
   # Buscar root git hacia arriba
   local dir="$cwd"
   while [ "$dir" != "/" ] && [ -n "$dir" ]; do
-    if [ -d "$dir/.git" ]; then
+    if [ -e "$dir/.git" ]; then   # en un worktree .git es un archivo
       project_dir="$dir"
       project_name="$(basename "$dir")"
       # Si hay remote origin, usar nombre del repo
-      local remote_name=$(cd "$dir" && git config --get remote.origin.url 2>/dev/null | sed -E 's/.*[:\/]([^\/]+)(\.git)?$/\1/')
+      local remote_name=$(cd "$dir" && git config --get remote.origin.url 2>/dev/null | sed -e 's#/*$##' -e 's#\.git$##' -e 's#.*[:/]##')
       [ -n "$remote_name" ] && project_name="$remote_name"
       break
     fi

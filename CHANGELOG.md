@@ -6,6 +6,20 @@ versionado según [`docs/versionado.md`](docs/versionado.md).
 
 ## [Sin publicar]
 
+## [1.1.1] - 2026-12-09
+
+### Corregido
+- `link.sh` ya no reemplaza un `CLAUDE.md`, `GEMINI.md` o `AGENTS.md` propio (antes se perdía su
+  contenido). Lo deja intacto y avisa cómo unificarlo en `PROJECT.md`.
+- devpanel: solo atiende peticiones locales. Una web abierta en el navegador ya no puede apagarlo
+  ni leer su estado por DNS rebinding.
+- Auto-actualización: una versión revertida porque falló `check-adf` no se reintenta en cada
+  sesión, sino pasado un día (o con `check-update.sh --force-check`).
+- `adf_gate`: un placeholder con la clave entre comillas (JSON) ya no bloquea el commit.
+- `adf init --proveedores`, `adf new-standard --prefijo` y `validator-package.sh` sin el valor de
+  una opción dan error de uso en vez de colgarse.
+- devpanel: el nombre del proyecto ya no incluye `.git` y reconoce worktrees.
+
 ## [1.1.0] - 2026-12-09
 
 ### Agregado

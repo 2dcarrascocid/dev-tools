@@ -31,10 +31,18 @@ done
 say() { [ "$QUIET" = 1 ] || echo "$*"; }
 
 STATE="${ADF_HOME:-$HOME/.adf}"; CACHE="$STATE/update-check.json"; LOG="$STATE/update.log"
+FAILED="$STATE/rollbacks"   # una línea por intento revertido: epoch<TAB>versión<TAB>toolkit
 TTL_OK="${ADF_UPDATE_TTL:-86400}"; TTL_FAIL=3600; TIMEOUT="${ADF_UPDATE_TIMEOUT:-4}"
 mkdir -p "$STATE" 2>/dev/null || exit 0
 NOW="$(date +%s)"
 CURRENT="$(tr -d '[:space:]' < "$TOOLKIT/VERSION" 2>/dev/null || true)"; CURRENT="${CURRENT:-0.0.0}"
+
+# ¿esta versión ya se revirtió en este toolkit hace menos de un TTL?
+rolled_back() {
+  [ -f "$FAILED" ] || return 1
+  V="v$LATEST" T="$TOOLKIT" awk -F'\t' -v now="$NOW" -v ttl="$TTL_OK" \
+    '$2 == ENVIRON["V"] && $3 == ENVIRON["T"] && now - $1 < ttl { f = 1 } END { exit !f }' "$FAILED"
+}
 
 jget() { sed -n "s/.*\"$1\": *\"\{0,1\}\([^\",}]*\)\"\{0,1\}.*/\1/p" "$CACHE" 2>/dev/null | head -1; }
 
@@ -90,6 +98,9 @@ if [ "$AUTO" = 1 ] && { [ "$LEVEL" = patch ] || [ "$LEVEL" = minor ]; }; then
     say "dev-tools: hay v$LATEST ($LEVEL), pero este toolkit sigue una rama; no se actualiza solo. Usa: bash tools/dev-toolkit/setup/update.sh"
   elif [ -n "$(git -C "$TOOLKIT" status --porcelain --untracked-files=no 2>/dev/null)" ]; then
     say "dev-tools: hay v$LATEST ($LEVEL), pero tools/dev-toolkit tiene cambios locales; no se actualiza solo."
+  elif [ "$FORCE" = 0 ] && rolled_back; then
+    write_cache "$LATEST" true "rollback"
+    say "dev-tools: v$LATEST ya falló check-adf aquí; no se reintenta por ahora. Detalle en $LOG"
   else
     PREV_SHA="$(git -C "$TOOLKIT" rev-parse HEAD)"
     { echo "== $(date '+%F %T') $CURRENT -> v$LATEST ($LEVEL) en $ROOT"; } >> "$LOG"
@@ -103,6 +114,7 @@ if [ "$AUTO" = 1 ] && { [ "$LEVEL" = patch ] || [ "$LEVEL" = minor ]; }; then
       git -C "$TOOLKIT" checkout -q --detach "$PREV_SHA" >> "$LOG" 2>&1
       ( cd "$ROOT" && bash tools/dev-toolkit/setup/link.sh </dev/null ) >> "$LOG" 2>&1
       write_cache "$LATEST" true "rollback"
+      printf '%s\t%s\t%s\n' "$NOW" "v$LATEST" "$TOOLKIT" >> "$FAILED"
       say "dev-tools: v$LATEST falló check-adf; se volvió a $CURRENT. Detalle en $LOG"
     else
       say "dev-tools: no se pudo actualizar a v$LATEST. Detalle en $LOG"

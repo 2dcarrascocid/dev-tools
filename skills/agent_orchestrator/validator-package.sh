@@ -20,6 +20,10 @@ TMPD="$(mktemp -d 2>/dev/null || mktemp -d -t vpkg)"; trap 'rm -rf "$TMPD"' EXIT
 die() { echo "validator-package: $*" >&2; exit 2; }
 while [ $# -gt 0 ]; do
   case "$1" in
+    --task|--objetivo|--criterio|--files|--standards|--base|--gate-dir|--root|--max-lines)
+      [ $# -ge 2 ] || die "$1 requiere un valor" ;;
+  esac
+  case "$1" in
     --task) TASK="${2:-}"; shift 2 ;;
     --objetivo) OBJ="${2:-}"; shift 2 ;;
     --criterio) printf '%s\n' "${2:-}" >> "$TMPD/crit"; shift 2 ;;

@@ -73,6 +73,12 @@ grep -qi "unknown option" "$WORK/err" && bad "dirname falla con un nombre que em
 printf '%s\n' "$OUT" | grep -qE '^    \.env  env-versionado' && ok ".env versionado: FAIL" || bad ".env no detectado"
 printf '%s\n' "$OUT" | grep -qE '^    \.env\.example' && bad ".env.example marcado" || ok ".env.example: no cuenta"
 
+# clave entre comillas (JSON): el placeholder se reconoce y el secreto real no se escapa
+newrepo j; cd "$WORK/j"; echo '{"password": "<pon-tu-clave-aqui-1234>"}' > ph.json; git add -A
+gate . --quick --checks secrets;                  expect "JSON con placeholder: PASS" 0 "PASS"
+echo "{\"password\": \"$(rep m 24)\"}" > real.json; git add -A
+gate . --quick --checks secrets;                  expect "JSON con secreto: FAIL" 1 "real.json"
+
 newrepo c; cd "$WORK/c"; echo "const x = 1;" > a.js; git add -A
 gate . --quick --checks secrets;                  expect "sin secreto: PASS" 0 "PASS"
 mkdir -p api web; echo "k=$AKEY" > api/in.js; echo "k=$AKEY" > web/out.js; git add -A

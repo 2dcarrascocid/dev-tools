@@ -26,6 +26,8 @@ jobs:
           git diff --exit-code -- agents/dist || { echo "::error::agents/dist no está al día: corre agents/build.sh y commitea"; exit 1; }
       - name: check-adf (lint del toolkit)
         run: bash setup/check-adf.sh
+      - name: Secretos en el propio repo
+        run: bash tests/ci/secretos-repo.sh
       - name: Pruebas
         run: bash tests/run-all.sh
 
@@ -36,3 +38,30 @@ jobs:
       - name: shellcheck (solo errores)
         run: |
           git ls-files -z '*.sh' bin/adf | xargs -0 shellcheck -S error
+
+  humo:
+    name: humo ${{ matrix.topologia }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    # Windows es experimental: no bloquea hasta que se confirme que corre limpio.
+    continue-on-error: ${{ matrix.os == 'windows-latest' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        topologia: [A, B, C]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Identidad de git
+        run: |
+          git config --global user.email ci@example.com
+          git config --global user.name ci
+      - name: Symlinks nativos en Windows
+        if: runner.os == 'Windows'
+        run: |
+          git config --global core.symlinks true
+          echo "MSYS=winsymlinks:nativestrict" >> "$GITHUB_ENV"
+      - name: Prueba de humo (init, doctor, check, report)
+        run: bash tests/smoke/smoke.sh ${{ matrix.topologia }}

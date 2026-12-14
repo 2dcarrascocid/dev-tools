@@ -26,3 +26,6 @@ tmp/
 # nota: agents/dist/ NO se ignora a propósito — se commitea generado, así
 # los proyectos que clonan el toolkit en tools/dev-toolkit lo usan tal cual
 # tras `setup/update.sh` (git pull), sin depender de correr build.sh.
+
+# estado volátil del gate (por máquina)
+.adf/gate/

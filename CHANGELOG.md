@@ -36,6 +36,10 @@ versionado según [`docs/versionado.md`](docs/versionado.md).
   Codex y OpenCode quedan pendientes: Codex sin verificar en fuente primaria y exige confiar en el hook
   con `/hooks`; OpenCode no documenta un evento de inicio de sesión.
 
+### Agregado
+- Perfiles `postgres`, `vue` y `angular-ngrx` (`profiles/`), y la sección «Perfil de stack» en `frontend-dev`,
+  `backend-dev` y `db-architect` para que apliquen los perfiles declarados en `adf.yaml`.
+
 ## [1.1.0] - 2026-12-09
 
 ### Agregado

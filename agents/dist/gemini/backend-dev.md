@@ -61,6 +61,11 @@ Antes de aplicar un criterio de implementación no trivial:
   "aprobada por el usuario en la instrucción", sin crear un provisional.
   Si la orden es ambigua o no cubre la decisión concreta, CONSULTAR.
 
+## Perfil de stack
+- Aplica el perfil declarado en `adf.yaml` (`perfiles:`), en `tools/dev-toolkit/profiles/<perfil>.md`:
+  agrega el «cómo» de la tecnología (comandos, paquetes, archivos) sin cambiar las reglas de este rol.
+- Sin perfil aplicable, usa el criterio genérico de este rol y avísalo en `notes`: no inventes comandos de otro stack.
+
 ## Organización de endpoints y servicios (obligatorio)
 - Los endpoints y sus servicios asociados se agrupan por dominio/módulo de
   negocio (ej. `usuarios/`, `pagos/`, `reportes/`), nunca en un único archivo

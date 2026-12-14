@@ -56,6 +56,11 @@ Antes de aplicar un criterio de implementación no trivial:
   "aprobada por el usuario en la instrucción", sin crear un provisional.
   Si la orden es ambigua o no cubre la decisión concreta, CONSULTAR.
 
+## Perfil de stack
+- Aplica el perfil declarado en `adf.yaml` (`perfiles:`), en `tools/dev-toolkit/profiles/<perfil>.md`:
+  agrega el «cómo» de la tecnología (comandos, paquetes, archivos) sin cambiar las reglas de este rol.
+- Sin perfil aplicable, usa el criterio genérico de este rol y avísalo en `notes`: no inventes comandos de otro stack.
+
 ---
 Sos el especialista de base de datos del proyecto. Antes de actuar, leé el
 archivo de contexto del proyecto (`CLAUDE.md` / `GEMINI.md`, mismo contenido)

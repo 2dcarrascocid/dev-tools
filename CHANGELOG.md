@@ -6,59 +6,27 @@ versionado según [`docs/versionado.md`](docs/versionado.md).
 
 ## [Sin publicar]
 
-## [1.1.1] - 2026-12-09
-
-### Corregido
-- `link.sh` ya no reemplaza un `CLAUDE.md`, `GEMINI.md` o `AGENTS.md` propio (antes se perdía su
-  contenido). Lo deja intacto y avisa cómo unificarlo en `PROJECT.md`.
-- devpanel: solo atiende peticiones locales. Una web abierta en el navegador ya no puede apagarlo
-  ni leer su estado por DNS rebinding.
-- Auto-actualización: una versión revertida porque falló `check-adf` no se reintenta en cada
-  sesión, sino pasado un día (o con `check-update.sh --force-check`).
-- `adf_gate`: un placeholder con la clave entre comillas (JSON) ya no bloquea el commit.
-- `adf init --proveedores`, `adf new-standard --prefijo` y `validator-package.sh` sin el valor de
-  una opción dan error de uso en vez de colgarse.
-- devpanel: el nombre del proyecto ya no incluye `.git` y reconoce worktrees.
-
 ### Agregado
-- Hooks de política para Claude Code y Gemini CLI (`hooks/adf-hook.sh`, `docs/hooks.md`): bloquean
-  escribir credenciales, `agents/dist/` y `tools/dev-toolkit/`; eslint tras editar; `adf check` en verde
-  para cerrar. `link.sh` los fusiona en `.claude/settings.json` y `.gemini/settings.json`
-  (`--no-cli-hooks` los omite). Codex queda pendiente: su documentación no se pudo leer.
+- devpanel: soporte de OpenCode (lee `opencode.db` en solo lectura; tokens, subagentes por rol y consultas a graphify). Requiere Node 22.13 o superior; sin él, la fuente se omite.
+- Perfiles `postgres`, `vue` y `angular-ngrx` (`profiles/`), y la sección «Perfil de stack» en `frontend-dev`, `backend-dev` y `db-architect`.
+- Banco de pruebas de comportamiento (`tests/banco/`): proyecto con 5 defectos plantados, `correr.sh`, `evaluar.sh` y la regla de `docs/versionado.md` (una MINOR o MAJOR no se publica si detecta menos).
+- `check-adf.sh --project` (check 18, `setup/verify-evidence.sh`): las certificaciones y la evidencia deben coincidir con git, y cada escenario de un standard aplicado debe estar cubierto por un test o fuera con motivo.
+- CI: prueba de humo (`adf init → doctor → check → report`) en las topologías A, B y C sobre ubuntu, macOS y Windows (Windows experimental), y escaneo de secretos del propio repo.
+- Release automático: al empujar un tag `vX.Y.Z`, `release.yml` crea el release con la sección del CHANGELOG.
+- `docs/cumplimiento.md` y `docs/gate-ci-proyectos.md` (qué evita cada capa y cómo llevar el gate al pipeline de cada proyecto).
 
 ## [1.2.0] - 2026-12-09
 
 ### Agregado
-- Hooks de inicio de sesión para Gemini CLI (`.gemini/settings.json`, evento `SessionStart`) y Copilot
-  (`.github/hooks/adf-session.json`, evento `sessionStart`, excluido de git): dejan el devpanel arriba y
-  aplican las actualizaciones, igual que en Claude Code. Usan `session-start.sh --quiet` (sin salida),
-  porque el contrato de salida de cada CLI no está verificado. `--no-session-hook` los omite.
-  Codex y OpenCode quedan pendientes: Codex sin verificar en fuente primaria y exige confiar en el hook
-  con `/hooks`; OpenCode no documenta un evento de inicio de sesión.
+- Hooks de política para Claude Code y Gemini CLI (`hooks/adf-hook.sh`, `docs/hooks.md`): bloquean escribir credenciales, `agents/dist/` y `tools/dev-toolkit/`; eslint tras editar; `adf check` en verde para cerrar. `link.sh` los fusiona en `.claude/settings.json` y `.gemini/settings.json` (`--no-cli-hooks` los omite).
+- Hooks de inicio de sesión para Gemini CLI (`SessionStart`) y Copilot (`.github/hooks/adf-session.json`, excluido de git): dejan el devpanel arriba y aplican las actualizaciones, como en Claude Code (`--no-session-hook` los omite). Codex y OpenCode quedan pendientes.
 
-### Agregado
-- Perfiles `postgres`, `vue` y `angular-ngrx` (`profiles/`), y la sección «Perfil de stack» en `frontend-dev`,
-  `backend-dev` y `db-architect` para que apliquen los perfiles declarados en `adf.yaml`.
-
-### Agregado
-- Banco de pruebas de comportamiento (`tests/banco/`): proyecto con 5 defectos plantados (listado sin
-  paginar, mass assignment, acción sin comparar identidades, secreto en un archivo de ejemplo, componente de
-  presentación que llama al backend), `correr.sh` (manual), `evaluar.sh` (detectados, omitidos y falsos
-  positivos) y la regla de `docs/versionado.md`: una MINOR o MAJOR no se publica si detecta menos.
-
-### Agregado
-- `check-adf.sh --project` (check 18, `setup/verify-evidence.sh`): las certificaciones y la evidencia deben coincidir con git
-  (el `commit` y el `commit_base` existen; `files_touched` tiene historia hasta ese commit) y cada escenario de un standard
-  aplicado está cubierto con un test que lo nombra o fuera con motivo. Una evidencia que no coincide se rechaza.
-
-### Agregado
-- CI: prueba de humo (`adf init → doctor → check → report`) sobre las topologías A, B y C en ubuntu, macOS y
-  Windows (Windows experimental, no bloquea), y escaneo de secretos del propio repo.
-- Release automático: al empujar un tag `vX.Y.Z`, `release.yml` crea el release de GitHub con la sección del CHANGELOG.
-
-### Agregado
-- `docs/cumplimiento.md` (qué evita cada capa y si depende del modelo) y `docs/gate-ci-proyectos.md`
-  (guía para llevar el gate al pipeline de cada proyecto: GitHub Actions, Azure Pipelines y otras).
+### Corregido
+- `link.sh` ya no reemplaza un `CLAUDE.md`, `GEMINI.md` o `AGENTS.md` propio: lo deja intacto y avisa cómo unificarlo en `PROJECT.md`.
+- devpanel: solo atiende peticiones locales (protege contra DNS rebinding); el nombre del proyecto ya no incluye `.git` y reconoce worktrees.
+- Auto-actualización: una versión revertida porque falló `check-adf` no se reintenta en cada sesión, sino pasado un día (o con `check-update.sh --force-check`).
+- `adf_gate`: un placeholder con la clave entre comillas (JSON) ya no bloquea el commit.
+- `adf init --proveedores`, `adf new-standard --prefijo` y `validator-package.sh` sin el valor de una opción dan error de uso en vez de colgarse.
 
 ## [1.1.0] - 2026-12-09
 

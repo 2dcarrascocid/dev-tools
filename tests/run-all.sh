@@ -4,6 +4,8 @@
 # Las de app_documentation necesitan Node y sus dependencias: si faltan, se omiten.
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 1
+. setup/node.sh
+adf_node_require 18 "las pruebas" || exit 1
 LOGF="$(mktemp)"
 PASS=0; FAILN=0; SKIPN=0; FAILED=""
 for t in tests/*/test-*.sh; do

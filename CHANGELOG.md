@@ -6,7 +6,10 @@ versionado según [`docs/versionado.md`](docs/versionado.md).
 
 ## [Sin publicar]
 
+## [1.3.0] - 2026-12-16
+
 ### Agregado
+- `setup/node.sh`: el toolkit usa un Node.js 18 o superior aunque no sea el predeterminado (busca en nvm, fnm, Volta, asdf, mise, n, Homebrew y rutas del sistema). Si no hay ninguno, explica cómo instalarlo y termina con error. `ADF_NODE` fija uno.
 - devpanel: soporte de OpenCode (lee `opencode.db` en solo lectura; tokens, subagentes por rol y consultas a graphify). Requiere Node 22.13 o superior; sin él, la fuente se omite.
 - Perfiles `postgres`, `vue` y `angular-ngrx` (`profiles/`), y la sección «Perfil de stack» en `frontend-dev`, `backend-dev` y `db-architect`.
 - Banco de pruebas de comportamiento (`tests/banco/`): proyecto con 5 defectos plantados, `correr.sh`, `evaluar.sh` y la regla de `docs/versionado.md` (una MINOR o MAJOR no se publica si detecta menos).
@@ -14,6 +17,10 @@ versionado según [`docs/versionado.md`](docs/versionado.md).
 - CI: prueba de humo (`adf init → doctor → check → report`) en las topologías A, B y C sobre ubuntu, macOS y Windows (Windows experimental), y escaneo de secretos del propio repo.
 - Release automático: al empujar un tag `vX.Y.Z`, `release.yml` crea el release con la sección del CHANGELOG.
 - `docs/cumplimiento.md` y `docs/gate-ci-proyectos.md` (qué evita cada capa y cómo llevar el gate al pipeline de cada proyecto).
+
+### Cambiado
+- `link.sh` (con proveedor Claude o Gemini), `update.sh` (con manuales), devpanel y `app_documentation` ahora terminan con error si no hay un Node válido; antes avisaban y seguían, o fallaban con la versión predeterminada. `link.sh --no-cli-hooks --no-session-hook` enlaza sin Node.
+- Los hooks pre-push de `app_documentation` ya instalados hay que reinstalarlos (`install-hook.sh`) para que usen el buscador.
 
 ## [1.2.0] - 2026-12-09
 

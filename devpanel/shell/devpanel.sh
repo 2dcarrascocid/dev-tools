@@ -36,6 +36,9 @@ _devpanel_ensure() {
   [ -n "${DEVPANEL_OFF:-}" ] && return 0
   [ -x "${DEVPANEL_HOME:-}/bin/devpanel" ] || return 0
 
+  # Si no hay un Node que sirva, avisar aquí: el panel arranca en segundo plano y no se vería.
+  bash "$DEVPANEL_HOME/../setup/node.sh" --check || return 0
+
   # Detectar proyecto en tiempo de ejecución (desde el cwd actual)
   local proj_info=$(_devpanel_detect_project)
   local project_name="${proj_info%%|*}"

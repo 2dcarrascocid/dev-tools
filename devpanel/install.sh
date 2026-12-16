@@ -6,7 +6,8 @@ set -eu
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 chmod +x "$HERE/bin/devpanel" "$HERE/server.js" 2>/dev/null || true
 
-command -v node >/dev/null 2>&1 || { echo "devpanel necesita Node.js (18 o superior) en el PATH"; exit 1; }
+. "$HERE/../setup/node.sh"
+adf_node_require 18 devpanel || exit 1
 
 MARK="# >>> devpanel >>>"
 BLOCK="$MARK

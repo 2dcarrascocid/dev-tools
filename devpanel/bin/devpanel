@@ -10,7 +10,13 @@ set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PORT="${DEVPANEL_PORT:-7777}"
 URL="http://127.0.0.1:${PORT}"
-NODE="${DEVPANEL_NODE:-node}"
+if [ -n "${DEVPANEL_NODE:-}" ]; then
+  NODE="$DEVPANEL_NODE"
+else
+  . "$HERE/../setup/node.sh"
+  adf_node_require 18 devpanel || exit 1
+  NODE="$ADF_NODE_BIN"
+fi
 
 # Detectar proyecto desde el cwd actual (git root o carpeta actual)
 _devpanel_detect_project() {

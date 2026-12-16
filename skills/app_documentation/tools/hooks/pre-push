@@ -22,12 +22,13 @@ if [ -z "$sync" ] || [ ! -f "$sync" ]; then
   echo "⚠️  app_documentation: no se encontró tools/dev-toolkit (definí DOCS_TOOLKIT). Push sin control de documentación." >&2
   exit 0
 fi
-if ! command -v node >/dev/null 2>&1; then
-  echo "✖ app_documentation: falta Node.js (>=18) para controlar la documentación. Instalalo o usá DOCS_SYNC=0." >&2
+nodesh="$(dirname "$sync")/../../../setup/node.sh"
+if ! bash "$nodesh" --check; then
+  echo "✖ app_documentation: sin Node no se puede controlar la documentación. Instalalo o usá DOCS_SYNC=0." >&2
   exit 1
 fi
 if [ ! -d "$(dirname "$sync")/node_modules/docx" ]; then
-  echo "✖ app_documentation: faltan dependencias. Corré: npm ci --prefix \"$(dirname "$sync")\"" >&2
+  echo "✖ app_documentation: faltan dependencias. Corré: bash \"$nodesh\" --npm ci --prefix \"$(dirname "$sync")\"" >&2
   exit 1
 fi
-cd "$top" && exec node "$sync" pre-push "$@"
+cd "$top" && exec bash "$nodesh" "$sync" pre-push "$@"

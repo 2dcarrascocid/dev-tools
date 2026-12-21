@@ -6,6 +6,9 @@ versionado según [`docs/versionado.md`](docs/versionado.md).
 
 ## [Sin publicar]
 
+### Corregido
+- devpanel: los agentes que Claude Code lanza en segundo plano (`async_launched`) aparecían como terminados al instante, aunque siguieran trabajando. Ahora terminan solo con su `<task-notification>`, su actividad se lee de `subagents/agent-<id>.jsonl` y un agente reanudado vuelve a «trabajando».
+
 ## [1.3.0] - 2026-12-16
 
 ### Agregado

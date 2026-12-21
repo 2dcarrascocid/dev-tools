@@ -57,7 +57,7 @@ El servidor se apaga solo después de 3 horas sin que nadie mire el panel. El lo
 | Dato | Fuente | Precisión |
 |---|---|---|
 | Tokens de Claude Code | `~/.claude/projects/**/*.jsonl`, campo `usage` de cada respuesta (sin duplicar por id de mensaje). La lectura de caché se muestra aparte | Exacta |
-| Agentes de Claude Code | Llamadas a `Task`/`Agent` con su `subagent_type`. Si tienen resultado, terminó. Si su registro se movió en los últimos 5 min, está trabajando. Entre 5 y 20 min sin movimiento, aparece detenido (a menudo es una aprobación pendiente) | Alta |
+| Agentes de Claude Code | Llamadas a `Task`/`Agent` con su `subagent_type`. Los agentes en segundo plano (`async_launched`) terminan solo cuando llega su `<task-notification>`; su actividad sale de `subagents/agent-<id>.jsonl`, y si se mueven después del aviso (los reanudaron) vuelven a trabajando. Si su registro se movió en los últimos 5 min, está trabajando. Entre 5 y 20 min sin movimiento, aparece detenido (a menudo es una aprobación pendiente) | Alta |
 | Avance % | Último `TodoWrite` del propio subagente (completadas / total). Si el subagente no usa to-do, la barra queda "en curso" sin porcentaje | Alta cuando existe |
 | Codex CLI | `~/.codex/sessions/**/*.jsonl`: `total_token_usage` y roles invocados como `$backend-dev`, etc. | Mejor esfuerzo |
 | OpenCode | `~/.local/share/opencode/opencode.db` (solo lectura): tokens por mensaje, subagentes y comandos de shell. Requiere Node 22.13 o superior | Mejor esfuerzo |

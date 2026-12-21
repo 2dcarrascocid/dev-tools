@@ -123,12 +123,21 @@ function textOf(content) {
 
 // ---------- Claude Code: ~/.claude/projects/**/*.jsonl ----------
 function parseClaude(p) {
-  const d = { usage: [], calls: [], results: {}, graph: [], todos: [], first: null, side: false, cwd: '', last: 0 };
+  const d = { usage: [], calls: [], results: {}, async: {}, graph: [], todos: [], first: null, side: false, agentId: '', cwd: '', last: 0 };
   for (const e of lines(p)) {
     const t = ts(e.timestamp); if (t > d.last) d.last = t;
     if (e.cwd && !d.cwd) d.cwd = e.cwd;
-    if (e.isSidechain) d.side = true;
+    if (e.isSidechain) { d.side = true; if (e.agentId && !d.agentId) d.agentId = e.agentId; }
     const m = e.message || {};
+    // Aviso de fin de un agente en segundo plano: llega como mensaje de usuario y es lo único que cierra la llamada.
+    if (e.type === 'user') {
+      const txt = typeof m.content === 'string' ? m.content : textOf(m.content);
+      if (txt.trimStart().startsWith('<task-notification>')) {
+        const tag = n => { const x = txt.match(new RegExp('<' + n + '>([\\s\\S]*?)</' + n + '>')); return x ? x[1].trim() : ''; };
+        const id = tag('tool-use-id'), status = tag('status');
+        if (id) d.results[id] = { t, tok: parseInt(tag('subagent_tokens'), 10) || 0, err: !!status && status !== 'completed' };
+      }
+    }
     if (e.type === 'user' && d.first === null) {
       const isResult = Array.isArray(m.content) && m.content.some(b => b && b.type === 'tool_result');
       if (!isResult) { const txt = textOf(m.content); if (txt) d.first = txt; }
@@ -151,6 +160,8 @@ function parseClaude(p) {
         }
       } else if (b.type === 'tool_result' && b.tool_use_id) {
         const r = e.toolUseResult || {};
+        // Agente lanzado en segundo plano: este resultado solo confirma el lanzamiento, no el fin.
+        if (r.isAsync || r.status === 'async_launched') { if (r.agentId) d.async[b.tool_use_id] = r.agentId; continue; }
         d.results[b.tool_use_id] = { t, tok: r.totalTokens || (r.usage ? (r.usage.input_tokens || 0) + (r.usage.output_tokens || 0) : 0), err: !!b.is_error };
       }
     }
@@ -272,11 +283,13 @@ function collect() {
 
   // Claude
   const cf = walk(CFG.sources.claude, ['.jsonl'], since).map(f => ({ f, d: cached(f, parseClaude) })).filter(x => x.d);
-  const seenMsg = new Set(), byPrompt = new Map();
+  const seenMsg = new Set(), byPrompt = new Map(), byAgent = new Map();
   for (const { d } of cf) if (d.side && d.first) {
     const tok = d.usage.reduce((a, u) => a + u.tok, 0);
     const td = d.todos[d.todos.length - 1];
-    byPrompt.set(d.first.trim(), { last: d.last, tok, pr: td ? Math.round(100 * td.todos.filter(x => x.status === 'completed').length / Math.max(1, td.todos.length)) : null });
+    const info = { last: d.last, tok, pr: td ? Math.round(100 * td.todos.filter(x => x.status === 'completed').length / Math.max(1, td.todos.length)) : null };
+    byPrompt.set(d.first.trim(), info);
+    if (d.agentId) byAgent.set(d.agentId, info);
   }
   const main = desk('cli-Claude', { n: 'Claude Code', kind: 'cli', cli: 'Claude', c: CFG.cliColors.Claude });
   for (const { d } of cf) {
@@ -294,8 +307,10 @@ function collect() {
     for (const c of d.calls) {
       if (c.t < since) continue;
       const role = roleOf(c.type);
-      const res = d.results[c.id];
-      const side = byPrompt.get(String(c.prompt).trim());
+      let res = d.results[c.id];
+      const side = byAgent.get(d.async[c.id]) || byPrompt.get(String(c.prompt).trim());
+      // Si el agente siguió trabajando después de su aviso de fin (lo reanudaron), no está terminado.
+      if (res && side && side.last > res.t + 5e3) res = null;
       const last = Math.max(c.t, side ? side.last : 0, res ? res.t : 0);
       const st = res ? 'done' : (now - last < act ? 'working' : (now - last < stale ? 'waiting' : 'idle'));
       const call = { t: c.t, last, st, task: c.desc || c.type, p: proj, cli: 'Claude', tok: (side && side.tok) || (res && res.tok) || 0, pr: res ? 100 : (side ? side.pr : null), type: c.type };

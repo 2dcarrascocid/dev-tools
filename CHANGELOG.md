@@ -15,6 +15,13 @@ versionado según [`docs/versionado.md`](docs/versionado.md).
 - Release automático: al empujar un tag `vX.Y.Z`, `release.yml` crea el release con la sección del CHANGELOG.
 - `docs/cumplimiento.md` y `docs/gate-ci-proyectos.md` (qué evita cada capa y cómo llevar el gate al pipeline de cada proyecto).
 
+### Token y gate (esta versión)
+- `devpanel`: `tokensEstimadosPorConsultaGraphify` (marcado como estimación, no medición real) y campo `tokensReales` en el KPI con el uso leído de `usage` de cada CLI.
+- `agent_orchestrator`: contrato de delegación con `presupuestoTokens` por rol/capa y línea de cierre con `tokensUsados <n>`.
+- `skills/token-optimizer`: tope de tokens por nivel (planificador/ejecutor/validador) y guía de uso sin ejecutar LLM.
+- `skills/context-summarizer`: comprime hallazgos en `./tmp/resumen-<task_id>.md` para pasar al siguiente rol sin releer todo el contexto.
+- `adf_gate`: caché incremental por hash (commit + listado de archivos). Con `--no-cache` se desactiva. Si no hubo cambios y el resultado previo fue `PASS`, sale con `CACHE_HIT` y no corre secretos/lint/tests de nuevo.
+
 ## [1.2.0] - 2026-12-09
 
 ### Agregado

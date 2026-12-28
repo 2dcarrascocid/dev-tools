@@ -20,7 +20,7 @@ const DEF = {
   port: 7777,
   activeMinutes: 5,      // con actividad en los últimos N min = trabajando
   staleMinutes: 20,      // sin resultado y sin actividad entre activeMinutes y esto = detenido
-  tokensPerGraphifyQuery: 15000, // estimación de tokens ahorrados por consulta (ajustable)
+  tokensEstimadosPorConsultaGraphify: 15000, // estimación de tokens ahorrados por consulta (ajustable; no es medición real)
   roles: [
     { id: 'backend-dev', c: '#4f8fd6' },
     { id: 'frontend-dev', c: '#e0a526' },
@@ -401,7 +401,7 @@ function collect() {
   const tok = cli.Claude + cli.Gemini + cli.Codex + cli.OpenCode;
   return {
     mode: 'live', generated: now, update: readUpdate(),
-    kpi: { tok, cacheRead, act: agents.filter(a => a.st === 'working').length, total: agents.length, closed: agents.reduce((a, x) => a + (x.closed || 0), 0), q: graph.length, saved: graph.length * CFG.tokensPerGraphifyQuery },
+    kpi: { tok, tokensReales: tok, cacheRead, act: agents.filter(a => a.st === 'working').length, total: agents.length, closed: agents.reduce((a, x) => a + (x.closed || 0), 0), q: graph.length, savedEstimados: graph.length * CFG.tokensEstimadosPorConsultaGraphify },
     agents, cli, spark,
     graphify: [...gp.values()].map(({ name, nodes, edges, updated }) => ({ name, nodes, edges, updated })),
     feed: feed.filter(e => e.t >= since).sort((a, b) => b.t - a.t).slice(0, 12)

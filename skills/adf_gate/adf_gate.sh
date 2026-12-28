@@ -19,7 +19,7 @@
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd -P)
 PATTERNS="$SCRIPT_DIR/../secrets_scanner/patterns.txt"
 PLACEHOLDERS="$SCRIPT_DIR/../secrets_scanner/placeholders.txt"
-MODE=quick; STRICT=0; WRITE=1; CHECKS=""; DIR=""
+MODE=quick; STRICT=0; WRITE=1; CHECKS=""; DIR=""; CACHE=1
 
 usage() { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; }
 
@@ -29,6 +29,7 @@ while [ $# -gt 0 ]; do
     --full) MODE=full ;;
     --strict) STRICT=1 ;;
     --no-write) WRITE=0 ;;
+    --no-cache) CACHE=0 ;;
     --checks)
       [ -n "$2" ] || { echo "Error: --checks requiere una lista."; exit 2; }
       CHECKS="$2"; shift ;;
@@ -318,10 +319,12 @@ check_tests() {
   run_cmd tests "npm test" npm test --silent
 }
 
-want secrets && check_secrets
-want denylist && check_denylist
-want lint && check_lint
-want tests && check_tests
+if [ "$CACHE_HIT" -ne 1 ]; then
+  want secrets && check_secrets
+  want denylist && check_denylist
+  want lint && check_lint
+  want tests && check_tests
+fi
 
 # ---------- resultado ----------
 RES=PASS; i=0
@@ -340,6 +343,32 @@ if [ "$IS_GIT" -eq 1 ]; then
 else
   PREFIX="."; COMMIT="sin-git"; DIRTY=false; TOP="$DIR"
 fi
+# ---------- caché incremental ----------
+CACHE_DIR="$TOP/.adf/gate"
+STATE_FILE="$CACHE_DIR/cache-$MODE.state"
+CACHE_HIT=0
+if [ "$CACHE" -eq 1 ] && [ "$IS_GIT" -eq 1 ] && [ -f "$STATE_FILE" ]; then
+  if [ "$MODE" = quick ]; then
+    CUR_HASH=$( (git -C "$DIR" -c core.quotepath=off diff --cached --name-only -z --diff-filter=ACMR --relative -- .; git -C "$DIR" rev-parse HEAD) 2>/dev/null | cksum 2>/dev/null | awk '{print $1}' )
+  else
+    CUR_HASH=$( (git -C "$DIR" -c core.quotepath=off ls-files -co --exclude-standard -z; git -C "$DIR" rev-parse HEAD) 2>/dev/null | cksum 2>/dev/null | awk '{print $1}' )
+  fi
+  SAVED_HASH=$(sed -n 's/^hash: //p' "$STATE_FILE" 2>/dev/null)
+  SAVED_RES=$(sed -n 's/^resultado: //p' "$STATE_FILE" 2>/dev/null)
+  if [ -n "$CUR_HASH" ] && [ "$CUR_HASH" = "$SAVED_HASH" ] && [ "$SAVED_RES" = PASS ]; then
+    CACHE_HIT=1
+    RES=PASS
+    echo ""
+    echo "ADF gate ($MODE) — dir: $PREFIX — commit: $COMMIT [caché: sin cambios desde $(sed -n 's/^timestamp: //p' "$STATE_FILE" 2>/dev/null)]"
+    printf '  %-8s %-15s %s\n' CHECK ESTADO DETALLE
+    echo "  gate      CACHE_HIT     resultado previo reutilizado (sin cambios en archivos)"
+    echo ""
+    echo "  Resultado: $RES"
+    [ "$RES" = FAIL ] && exit 1
+    if [ "$STRICT" -eq 1 ] && [ "$RES" = NO_VERIFICADO ]; then exit 3; fi
+    exit 0
+  fi
+fi
 STACK=desconocido; [ -f "$DIR/package.json" ] && STACK=node
 
 echo ""
@@ -354,6 +383,18 @@ done
 echo ""
 echo "  Resultado: $RES"
 [ "$RES" = NO_VERIFICADO ] && echo "  NO_VERIFICADO no es PASS: lo que no se comprobó debe declararse en 'No verificado'."
+
+# ---------- guardar caché incremental ----------
+if [ "$CACHE" -eq 1 ] && [ "$IS_GIT" -eq 1 ] && [ "$CACHE_HIT" -ne 1 ] && [ -n "$CUR_HASH" ]; then
+  mkdir -p "$CACHE_DIR" 2>/dev/null
+  {
+    echo "hash: $CUR_HASH"
+    echo "resultado: $RES"
+    echo "modo: $MODE"
+    echo "commit: $COMMIT"
+    echo "timestamp: $(date +%Y-%m-%dT%H:%M:%S%z | sed 's/\(..\)$/:\1/')"
+  } > "$STATE_FILE"
+fi
 
 # ---------- last-run.yaml ----------
 yq() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }

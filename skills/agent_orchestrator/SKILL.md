@@ -59,7 +59,7 @@ móvil), preguntá.
    evidencia, certificación y `ESTADO.md`. Reportá su salida, incluidos los
    Validators que no corrieron y por qué, todo `not_run`, los provisionales y
    lo pendiente en `## Para ti`. Agregá una línea de ciclo:
-   `ciclo: graphify <sí|no disponible> · delegado a <roles> · ui-ux-pro-max <sí|no aplica|no disponible>`.
+   `ciclo: graphify <sí|no disponible> · delegado a <roles> · ui-ux-pro-max <sí|no aplica|no disponible> · tokensUsados <n>`.
 
 ## Modo rápido o completo
 
@@ -97,6 +97,7 @@ task_id: T-<YYYYMMDD-HHMMSS>
 layer: db | backend | frontend | mobile
 objective: "concreto y acotado"
 context_refs: [rutas: tmp/graphify-<task_id>.txt, .adf/modules/<id>.md, .adf/certifications/<x>.yaml, standards/<x>.md, outputs previos]
+presupuestoTokens: <tope máximo de tokens para este rol/capa; si se acerca, resumir contexto antes de seguir>
 constraints:
   - "si hay tmp/graphify-<task_id>.txt, leelo antes de buscar con grep; podés correr graphify query/path/explain para más detalle"
   - "Versión antes de opinar"

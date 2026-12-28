@@ -17,7 +17,7 @@ Antes de un rol genérico, revisá las skills locales (`skills/local/`,
   iOS).
 - Validators: `security-reviewer` (seguridad), `qa-tester` (objetivo, tests,
   casos borde).
-- Subagentes no aislados (acceden al contexto completo de la sesión):
+- Skills aisladas (solo leen lo que se les pasa, sin cargar la sesión):
   `token-optimizer` (presupuesto y medición de tokens por rol),
   `context-summarizer` (compresión de hallazgos entre subagentes).
 - Skills: `adf_gate` (secretos, lint, tests sin modelos), `evidence_logger`

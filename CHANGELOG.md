@@ -7,10 +7,10 @@ versionado según [`docs/versionado.md`](docs/versionado.md).
 ## [Sin publicar]
 
 ### Cambiado
-- `token-optimizer` y `context-summarizer` pasan de skills aisladas a subagentes no aislados (`agents/shared/`, `agents/dist/` por proveedor). Acceden al contexto completo de la sesión; `agent_orchestrator` los invoca como subagentes en lugar de skills.
-
-### Corrección
-- `agent_orchestrator/SKILL.md`: declara `token-optimizer` y `context-summarizer` en la lista de subagentes del router (check 6 de `check-adf`).
+- `token-optimizer` y `context-summarizer` vuelven a ser skills aisladas (v2, patrón Super Skill): solo leen lo que se les pasa (`context_refs`), no cargan la sesión completa. Esto reduce el consumo de tokens por llamada.
+- Patrón Super Skill: cada skill tiene `SKILL.md` (contrato), `*.config.json.example` (configuración), `*.extensions.md` (reglas del proyecto sin tocar la base) y versión propia.
+- `agent_orchestrator/SKILL.md`: las declara como skills aisladas en el router (check 6 de `check-adf`).
+- Se eliminan los archivos de `agents/shared/`, `agents/frontmatter/` y `agents/dist/` correspondientes a estos dos roles.
 
 ### Token y gate (esta versión)
 - `devpanel`: `tokensEstimadosPorConsultaGraphify` (marcado como estimación, no medición real) y campo `tokensReales` en el KPI con el uso leído de `usage` de cada CLI.

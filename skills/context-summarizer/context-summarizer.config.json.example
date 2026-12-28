@@ -1,0 +1,11 @@
+{
+  "version": "2.0.0",
+  "max_palabras": 400,
+  "incluir_graphify": true,
+  "incluir_estándares": true,
+  "plantilla_por_capa": {
+    "backend": "endpoint, schema, pruebas",
+    "frontend": "componentes, rutas, estado",
+    "mobile": "pantallas, permisos, deep links"
+  }
+}

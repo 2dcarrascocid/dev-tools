@@ -1,0 +1,11 @@
+{
+  "version": "2.0.0",
+  "topes_por_rol": {
+    "planificador": 40000,
+    "ejecutor": 20000,
+    "validador": 10000
+  },
+  "alerta_temprana_porcentaje": 80,
+  "accion_por_defecto": "continuar",
+  "leer_devpanel_reales": true
+}

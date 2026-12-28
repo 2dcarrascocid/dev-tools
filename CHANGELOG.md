@@ -6,8 +6,11 @@ versionado según [`docs/versionado.md`](docs/versionado.md).
 
 ## [Sin publicar]
 
+### Cambiado
+- `token-optimizer` y `context-summarizer` pasan de skills aisladas a subagentes no aislados (`agents/shared/`, `agents/dist/` por proveedor). Acceden al contexto completo de la sesión; `agent_orchestrator` los invoca como subagentes en lugar de skills.
+
 ### Corrección
-- `agent_orchestrator/SKILL.md`: declara `token-optimizer` y `context-summarizer` en la lista de skills del router (check 6 de `check-adf`).
+- `agent_orchestrator/SKILL.md`: declara `token-optimizer` y `context-summarizer` en la lista de subagentes del router (check 6 de `check-adf`).
 
 ### Token y gate (esta versión)
 - `devpanel`: `tokensEstimadosPorConsultaGraphify` (marcado como estimación, no medición real) y campo `tokensReales` en el KPI con el uso leído de `usage` de cada CLI.

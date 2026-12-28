@@ -17,12 +17,14 @@ Antes de un rol genérico, revisá las skills locales (`skills/local/`,
   iOS).
 - Validators: `security-reviewer` (seguridad), `qa-tester` (objetivo, tests,
   casos borde).
+- Subagentes no aislados (acceden al contexto completo de la sesión):
+  `token-optimizer` (presupuesto y medición de tokens por rol),
+  `context-summarizer` (compresión de hallazgos entre subagentes).
 - Skills: `adf_gate` (secretos, lint, tests sin modelos), `evidence_logger`
   (cierre), `secrets_scanner` (claves en ejemplos e historial),
   `project_bootstrap` (`PROJECT.md`, `.gitignore`), `adf_health_check`
   (setup), `app_documentation` (manuales), `role_eval` (evalúa Validators, a
-  pedido), `token-optimizer` (presupuesto y medición de tokens por rol),
-  `context-summarizer` (compresión de hallazgos entre subagentes).
+  pedido).
 
 Pedidos de una sola skill o Validator ("¿es seguro?", "probá que funcione",
 "¿pasa el gate?") van directo. Si no se sabe la capa o la plataforma (web o

@@ -12,7 +12,7 @@ bajo `docs/manuales/`. El **Markdown es la fuente**: lo editás vos. El
 Rutas de esta skill dentro de un proyecto:
 `tools/dev-toolkit/skills/app_documentation/` (en adelante `$AD`).
 Plantillas en `$AD/templates/`, herramientas en `$AD/tools/` (Node ≥ 18;
-dependencias con `npm ci --prefix $AD/tools`).
+dependencias con `bash tools/dev-toolkit/setup/node.sh --npm ci --prefix $AD/tools`).
 
 ## Estructura en el proyecto
 ```
@@ -60,10 +60,10 @@ perfil: operador        # solo en manuales de usuario
 - **Versión**: cambio menor → `x.y+1`; funcionalidad nueva o eliminada →
   `x+1.0`. Usá el versionador, que actualiza versión, fecha, commit y agrega
   la fila en `CHANGELOG_DOCS.md`:
-  `node $AD/tools/sync.mjs bump <usuario/operador.md> menor|mayor --seccion "<sección>" --cambio "<qué cambió>"`
+  `bash tools/dev-toolkit/setup/node.sh $AD/tools/sync.mjs bump <usuario/operador.md> menor|mayor --seccion "<sección>" --cambio "<qué cambió>"`
 - **Estado**: todo manual nace `borrador`. Pasa a `vigente` solo cuando no
   quedan PENDIENTE ni secciones sin completar y el humano lo aprueba:
-  `node $AD/tools/sync.mjs publicar <doc.md>` (se niega si quedan pendientes).
+  `bash tools/dev-toolkit/setup/node.sh $AD/tools/sync.mjs publicar <doc.md>` (se niega si quedan pendientes).
 
 ## Contenido obligatorio
 Usá las plantillas de `$AD/templates/`. Cada sección sigue un solo modo de
@@ -100,7 +100,7 @@ aplicación, versión, fecha, estado, clasificación), ficha del documento,
 las fuentes y colores de la marca.
 
 La marca se toma **del sitio**, no se inventa:
-1. `node $AD/tools/detect-brand.mjs --root <repo de la app> --copiar-logo`
+1. `bash tools/dev-toolkit/setup/node.sh $AD/tools/detect-brand.mjs --root <repo de la app> --copiar-logo`
    propone fuentes (CSS `font-family`, Google Fonts, `next/font`, Tailwind,
    Flutter), colores (`--color-primary`…), logo y nombre, con el
    archivo:línea de origen de cada dato, y copia el logo a `img/marca/`
@@ -112,7 +112,7 @@ La marca se toma **del sitio**, no se inventa:
    `img/marca/fuentes/` y en `marca.archivos_fuente` (se incrusta). Si la
    licencia de la fuente no permite incrustarla, es CONSULTAR.
 
-Generar a mano: `node $AD/tools/build-docx.mjs` (desde el repo; `--strict`
+Generar a mano: `bash tools/dev-toolkit/setup/node.sh $AD/tools/build-docx.mjs` (desde el repo; `--strict`
 falla si quedan pendientes o capturas faltantes).
 
 ## Capturas de pantalla
@@ -130,7 +130,7 @@ falla si quedan pendientes o capturas faltantes).
 La app debe estar corriendo con **datos de prueba**, nunca producción con
 datos reales, y su URL en `DOCS_APP_URL`. Cada pantalla nueva que agregues a
 un manual va también en `capturas.pantallas` y en la columna Capturas de la
-matriz. Capturar todo: `node $AD/tools/sync.mjs build --todas-las-capturas`.
+matriz. Capturar todo: `bash tools/dev-toolkit/setup/node.sh $AD/tools/sync.mjs build --todas-las-capturas`.
 
 ## Regla de documentación viva (obligatoria)
 Toda tarea que agregue, cambie o elimine una funcionalidad, un perfil, un
@@ -167,7 +167,7 @@ En cada `git push`, el hook (`sync.mjs pre-push`):
 
 `push.modo: "avisar"` muestra los problemas sin bloquear. Saltarlo una vez:
 `DOCS_SYNC=0 git push` (dejalo justificado en la evidencia). En CI:
-`node $AD/tools/sync.mjs check --base origin/main`.
+`bash tools/dev-toolkit/setup/node.sh $AD/tools/sync.mjs check --base origin/main`.
 
 Los agentes no hacen push (lo hace el humano): vos dejás al día los `.md`,
 la configuración y el changelog; el hook genera los Word y las capturas.
@@ -189,7 +189,7 @@ la configuración y el changelog; el hook genera los Word y las capturas.
 - **Migración** (existe `docs/manuales/` pero los manuales tienen la tabla
   `| Versión doc | Fecha | Versión/commit app | Estado |` en vez de
   frontmatter, o falta `manuales.config.json`): corré
-  `node $AD/tools/sync.mjs migrar` (vista previa), mostrale el plan al
+  `bash tools/dev-toolkit/setup/node.sh $AD/tools/sync.mjs migrar` (vista previa), mostrale el plan al
   humano y aplicalo con `--aplicar`. Convierte encabezados a frontmatter,
   sube la versión menor con su fila en el changelog, pasa el changelog a las
   columnas nuevas, agrega la columna Capturas a la matriz y crea la

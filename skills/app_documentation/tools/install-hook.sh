@@ -13,7 +13,8 @@ REPO=${1:-.}
 cd "$REPO"
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "Error: $REPO no es un repo git."; exit 1; }
 
-command -v node >/dev/null 2>&1 || { echo "Error: falta Node.js (>=18)."; exit 1; }
+. "$TOOLS/../../../setup/node.sh"
+adf_node_require 18 app_documentation || exit 1
 if [ ! -d "$TOOLS/node_modules/docx" ]; then
   echo "Instalando dependencias en $TOOLS…"
   npm ci --prefix "$TOOLS" --no-audit --no-fund >/dev/null

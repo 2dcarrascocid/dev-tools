@@ -126,7 +126,7 @@ if [ -n "$OLD_DOCS" ]; then
   echo "📘 Manuales en el formato anterior de app_documentation:"
   for d in $OLD_DOCS; do
     echo "   - $d"
-    echo "     Ver qué cambia: node tools/dev-toolkit/skills/app_documentation/tools/migrate.mjs --docs $d"
+    echo "     Ver qué cambia: bash tools/dev-toolkit/setup/node.sh tools/dev-toolkit/skills/app_documentation/tools/migrate.mjs --docs $d"
     echo "     Aplicar:        (mismo comando) --aplicar"
   done
   echo "   O pedile al agente: \"migrá los manuales al formato nuevo\"."
@@ -136,9 +136,9 @@ fi
 AD_TOOLS="tools/dev-toolkit/skills/app_documentation/tools"
 if [ -f "$AD_TOOLS/package-lock.json" ] && \
    [ -n "$(find . -maxdepth 4 -path '*/docs/manuales' -type d -not -path './tools/*' -not -path '*/node_modules/*' 2>/dev/null | head -1)" ]; then
-  if ! command -v node >/dev/null 2>&1; then
-    echo "⚠️  app_documentation necesita Node.js >= 18 (generación de Word y hook pre-push)."
-  elif [ ! -d "$AD_TOOLS/node_modules" ] || [ "$AD_TOOLS/package-lock.json" -nt "$AD_TOOLS/node_modules/.package-lock.json" ]; then
+  . tools/dev-toolkit/setup/node.sh
+  adf_node_require 18 "app_documentation (Word y hook pre-push)" || return 1
+  if [ ! -d "$AD_TOOLS/node_modules" ] || [ "$AD_TOOLS/package-lock.json" -nt "$AD_TOOLS/node_modules/.package-lock.json" ]; then
     echo "📦 Instalando dependencias de app_documentation…"
     npm ci --prefix "$AD_TOOLS" --no-audit --no-fund >/dev/null && echo "   listo." \
       || echo "⚠️  Falló npm ci en $AD_TOOLS (reintentá a mano)."

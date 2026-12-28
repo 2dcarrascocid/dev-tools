@@ -463,11 +463,11 @@ exportan a Word con la marca del sitio. Requiere Node ≥ 18.
 | Comando (desde el repo de la app) | Qué hace |
 |---|---|
 | `bash tools/dev-toolkit/skills/app_documentation/tools/install-hook.sh .` | Instala dependencias y el hook `pre-push` (una vez por repo/máquina). |
-| `node …/tools/detect-brand.mjs --copiar-logo` | Propone fuentes, colores, logo y nombre detectados en el sitio. |
-| `node …/tools/sync.mjs bump usuario/operador.md menor --seccion "…" --cambio "…"` | Sube la versión del manual y agrega la fila al changelog. |
-| `node …/tools/sync.mjs build [--todas-las-capturas]` | Regenera capturas (con `DOCS_APP_URL`) y Word sin hacer push. |
-| `node …/tools/sync.mjs check --base origin/main` | Los mismos controles del hook, para CI. |
-| `node …/tools/sync.mjs migrar [--aplicar]` | Pasa manuales hechos con la versión anterior de la skill al formato actual (sin `--aplicar` solo muestra qué cambia). `update.sh` avisa si encuentra alguno. |
+| `bash …/setup/node.sh …/tools/detect-brand.mjs --copiar-logo` | Propone fuentes, colores, logo y nombre detectados en el sitio. |
+| `bash …/setup/node.sh …/tools/sync.mjs bump usuario/operador.md menor --seccion "…" --cambio "…"` | Sube la versión del manual y agrega la fila al changelog. |
+| `bash …/setup/node.sh …/tools/sync.mjs build [--todas-las-capturas]` | Regenera capturas (con `DOCS_APP_URL`) y Word sin hacer push. |
+| `bash …/setup/node.sh …/tools/sync.mjs check --base origin/main` | Los mismos controles del hook, para CI. |
+| `bash …/setup/node.sh …/tools/sync.mjs migrar [--aplicar]` | Pasa manuales hechos con la versión anterior de la skill al formato actual (sin `--aplicar` solo muestra qué cambia). `update.sh` avisa si encuentra alguno. |
 
 En cada `git push` el hook bloquea si hay código sin documentación (o sin
 "Documentación: sin impacto" en el commit), si un manual cambió sin subir

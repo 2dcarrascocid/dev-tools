@@ -78,6 +78,16 @@ if [ -f adf.yaml ]; then
 fi
 want() { case " $PROVS " in *" $1 "*) return 0 ;; esac; return 1; }
 
+# Los hooks de Claude y Gemini necesitan Node: se busca antes de tocar nada.
+if { want claude || want gemini; } && ! { [ "${NO_CLI_HOOKS:-0}" = 1 ] && [ "${NO_SESSION_HOOK:-0}" = 1 ]; }; then
+  # shellcheck source=setup/node.sh
+  . "$TOOLKIT_DIR/setup/node.sh"
+  if ! adf_node_require 18 "link.sh (hooks y devpanel)"; then
+    echo "No se creó ni modificó nada. Para enlazar sin hooks: link.sh --no-cli-hooks --no-session-hook"
+    exit 1
+  fi
+fi
+
 bash "$TOOLKIT_DIR/agents/build.sh"
 
 verify_link() {

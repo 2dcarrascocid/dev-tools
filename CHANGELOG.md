@@ -6,6 +6,9 @@ versionado según [`docs/versionado.md`](docs/versionado.md).
 
 ## [Sin publicar]
 
+### Corrección
+- `agent_orchestrator/SKILL.md`: declara `token-optimizer` y `context-summarizer` en la lista de skills del router (check 6 de `check-adf`).
+
 ### Token y gate (esta versión)
 - `devpanel`: `tokensEstimadosPorConsultaGraphify` (marcado como estimación, no medición real) y campo `tokensReales` en el KPI con el uso leído de `usage` de cada CLI.
 - `agent_orchestrator`: contrato de delegación con `presupuestoTokens` por rol/capa y línea de cierre con `tokensUsados <n>`.

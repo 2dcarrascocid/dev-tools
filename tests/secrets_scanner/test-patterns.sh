@@ -74,6 +74,11 @@ check -            "GitLab placeholder" "GL_PAT=glpat-your-token-here"
 check npm-token "npm token" "NPM_AUTH=np""m_$A36"
 check -         "npm token corto" "NPM_AUTH=npm_abc"
 
+check azdo-pat "PAT de Azure DevOps (84 caracteres)" "AZDO_X=$(rep Q 84)"
+check -        "84 caracteres con un guion no es PAT" "AZDO_X=$(rep Q 41)-$(rep Q 42)"
+check -        "83 caracteres no es PAT" "AZDO_X=$(rep Q 83)"
+check -        "85 caracteres no es PAT" "AZDO_X=$(rep Q 85)"
+
 check slack-token "Slack bot token" "SLACK_BOT=xo""xb-$(rep 1 12)-$A16"
 check -           "Slack placeholder" "SLACK_BOT=xoxb-<token>"
 

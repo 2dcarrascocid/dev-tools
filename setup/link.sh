@@ -524,4 +524,7 @@ if [ "$DEVPANEL_JUST_INSTALLED" -eq 1 ]; then
   echo "   2. cd a tu proyecto y ejecuta 'claude' (o gemini/codex) → el panel se abre solo"
 fi
 
+# Aviso (no pregunta nada: link.sh corre también sin terminal) si el proyecto está en Azure DevOps y falta el PAT.
+bash "$TOOLKIT_DIR/skills/azdo_core/azdo.sh" aviso 2>/dev/null || true
+
 bash "$TOOLKIT_DIR/setup/check-global-tools.sh"

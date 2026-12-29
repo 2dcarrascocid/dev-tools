@@ -48,6 +48,7 @@ en una máquina nueva), no se copian.
 |---|---|---|---|---|
 | graphify | B (instalador propio) | Mapea el código a un grafo consultable; ahorra tokens vs. leer archivos completos | github.com/Graphify-Labs/graphify | `uv tool install graphifyy && graphify install && graphify gemini install` |
 | ui-ux-pro-max | B (instalador propio) | Genera sistemas de diseño (colores, tipografía, patrones) según el tipo de producto; se auto-activa en pedidos de UI/UX | github.com/nextlevelbuilder/ui-ux-pro-max-skill | `npm install -g ui-ux-pro-max-cli && uipro init --ai claude --global && uipro init --ai gemini --global` |
+| azdo_core, azdo_wiki, azdo_dashboard, azdo_testplans | A (propias del toolkit) | Wiki, dashboard y Test Plans de Azure DevOps vía `adf azdo` (Node sin dependencias, solo lectura salvo `--apply`) | `skills/azdo_*` | ya incluidas; `adf azdo setup` configura el PAT (ver `docs/azure-devops.md`) |
 
 ## Evaluados, no adoptados como plataforma
 

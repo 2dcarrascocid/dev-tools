@@ -79,6 +79,7 @@ de abajo. Para una **máquina nueva** o tras clonar el proyecto, basta repetir e
 | `bash tools/dev-toolkit/setup/link.sh` | Instala agentes, skills y comandos en los 5 CLIs (symlinks) y verifica la instalación. |
 | `bash tools/dev-toolkit/setup/update.sh [vX.Y.Z]` | Sube a la última versión estable (o a la indicada) y vuelve a correr `link.sh`. En Claude Code, PATCH y MINOR se aplican solos al abrir la sesión (ver `docs/versionado.md` y `docs/adf-yaml.md`). |
 | `bash tools/dev-toolkit/setup/check-adf.sh --project .` | Revisa que el toolkit y el setup del proyecto estén sanos (solo lectura). |
+| `adf azdo setup` / `check` / `wiki` / `dashboard` / `testplan` | Conecta el proyecto con Azure DevOps. El PAT se pide en la terminal y no se imprime; escribir en Azure exige `--apply`. Ver `docs/azure-devops.md`. |
 | `bash tools/dev-toolkit/setup/check-global-tools.sh` | Dice qué herramientas globales faltan en la máquina y cómo instalarlas. |
 
 Dentro de la sesión del CLI, en la raíz del proyecto:
@@ -306,7 +307,7 @@ setup/
 └── lib-version.sh / lib-adf.sh    # funciones compartidas (versiones; lectura de adf.yaml)
 bin/adf                            # comando único
 profiles/                          # perfiles de stack (flutter.md); los aplican los roles según adf.yaml
-docs/                              # versionado.md, adf-yaml.md, migracion.md, release.md, cumplimiento.md, gate-ci-proyectos.md, hooks.md, plan/
+docs/                              # azure-devops.md, versionado.md, adf-yaml.md, migracion.md, release.md, cumplimiento.md, gate-ci-proyectos.md, hooks.md, plan/
 .github/workflows/ci.yml           # pruebas en ubuntu y macOS, dist al día y shellcheck
 VERSION, CHANGELOG.md              # versión vigente y su historial
 .gitattributes                     # fuerza LF en .sh (evita error CRLF en Windows)

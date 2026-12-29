@@ -28,7 +28,11 @@ const DEF = {
     { id: 'security-reviewer', c: '#2aa876' },
     { id: 'qa-tester', c: '#d6577f' },
     { id: 'mobile-dev', c: '#1fa3b8' },
-    { id: 'app_documentation', c: '#c2703d' }
+    { id: 'app_documentation', c: '#c2703d' },
+    { id: 'azdo_core', c: '#0078d4' },
+    { id: 'azdo_wiki', c: '#3b9ae1' },
+    { id: 'azdo_dashboard', c: '#5c6bc0' },
+    { id: 'azdo_testplans', c: '#00a5a8' }
   ],
   cliColors: { Claude: '#ff5a3c', Gemini: '#3f7be0', Codex: '#3a3f47', OpenCode: '#17a398' },
   otherColor: '#9a7b5f',

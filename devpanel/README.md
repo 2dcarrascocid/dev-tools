@@ -47,7 +47,7 @@ El servidor se apaga solo después de 3 horas sin que nadie mire el panel. El lo
 ```
 
 - `projects` agrupa las sesiones por proyecto (aunque abras el CLI dentro de un repo hijo) y le dice al panel dónde buscar `graphify-out/graph.json`. Pon solo los proyectos de esa máquina.
-- `roles` son los escritorios fijos. Por defecto son los del ADF que usan el panel: `backend-dev`, `frontend-dev`, `db-architect`, `security-reviewer`, `qa-tester`, `mobile-dev` y `app_documentation` (la skill de documentación viva). Los subagentes que no son un rol (Explore, general-purpose, etc.) van al escritorio "otros subagentes".
+- `roles` son los escritorios fijos. Por defecto son los del ADF que usan el panel: `backend-dev`, `frontend-dev`, `db-architect`, `security-reviewer`, `qa-tester`, `mobile-dev` `app_documentation` (la skill de documentación viva) y las skills de Azure DevOps: `azdo_core`, `azdo_wiki`, `azdo_dashboard` y `azdo_testplans`. Los subagentes que no son un rol (Explore, general-purpose, etc.) van al escritorio "otros subagentes".
 - `activeMinutes` (5) y `staleMinutes` (20) controlan cuándo un agente pasa a "detenido" o a "libre".
 - `tokensPerGraphifyQuery` (15000) es el factor de la estimación de tokens ahorrados. Es una estimación, no una medición.
 - Cuenta como consulta a graphify solo el comando que se ejecuta: `graphify query`, `path`, `explain` o `affected` (también `/graphify` con una pregunta, `$graphify` en Codex y las herramientas MCP de consulta). No cuentan las menciones dentro de textos (mensajes de commit, `grep`, `echo`, heredocs) ni las reconstrucciones del grafo (`update`, `extract`, `watch`), porque no ahorran tokens. Prueba: `bash tests/devpanel/test-graphify-detect.sh`.

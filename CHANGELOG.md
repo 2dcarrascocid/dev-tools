@@ -6,6 +6,11 @@ versionado según [`docs/versionado.md`](docs/versionado.md).
 
 ## [Sin publicar]
 
+### Agregado
+- `adf azdo`: integración con Azure DevOps (skills `azdo_core`, `azdo_wiki`, `azdo_dashboard`, `azdo_testplans`). `setup` guarda el PAT con entrada oculta, `check` y `scan` solo leen, y `wiki`, `dashboard` y `testplan` escriben únicamente con `--apply`. Ver `docs/azure-devops.md`.
+- `link.sh` avisa (sin preguntar) si el proyecto está en Azure DevOps y falta el PAT.
+- `secrets_scanner`: patrón `azdo-pat` (84 caracteres alfanuméricos).
+
 ### Cambiado
 - `token-optimizer` y `context-summarizer` vuelven a ser skills aisladas (v2, patrón Super Skill): solo leen lo que se les pasa (`context_refs`), no cargan la sesión completa. Esto reduce el consumo de tokens por llamada.
 - Patrón Super Skill: cada skill tiene `SKILL.md` (contrato), `*.config.json.example` (configuración), `*.extensions.md` (reglas del proyecto sin tocar la base) y versión propia.

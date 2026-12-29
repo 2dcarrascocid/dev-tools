@@ -24,7 +24,11 @@ Antes de un rol genérico, revisá las skills locales (`skills/local/`,
   (cierre), `secrets_scanner` (claves en ejemplos e historial),
   `project_bootstrap` (`PROJECT.md`, `.gitignore`), `adf_health_check`
   (setup), `app_documentation` (manuales), `role_eval` (evalúa Validators, a
-  pedido).
+  pedido), `azdo_core` (Azure DevOps en solo lectura: PAT, `check` y
+  `scan` del proyecto), `azdo_wiki` (wiki como código en Azure DevOps;
+  publicar solo con aprobación y `--apply`), `azdo_dashboard` (dashboard del
+  equipo; muestra el plan y escribe solo con aprobación y `--apply`), `azdo_testplans` (reportes a
+  JUnit/Cobertura y vínculo con Test Plans; `--apply` con aprobación).
 
 Pedidos de una sola skill o Validator ("¿es seguro?", "probá que funcione",
 "¿pasa el gate?") van directo. Si no se sabe la capa o la plataforma (web o

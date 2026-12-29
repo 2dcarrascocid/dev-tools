@@ -54,6 +54,7 @@ adf $VERSION_FILE — comandos del dev-toolkit
   adf report [--json]      números de la evidencia: findings, tareas, not_run, escenarios
   adf denylist             estado de la lista de términos prohibidos (la crea vacía si falta)
   adf gate [--full] [--strict]   puerta determinista: secretos, lint y tests
+  adf azdo setup|check|scan|wiki   Azure DevOps: PAT seguro, permisos, inventario y wiki (escribe solo con --apply)
   adf install-path         enlaza adf en ~/.local/bin para usarlo desde cualquier carpeta
   adf help                 esta ayuda
 
@@ -178,6 +179,7 @@ EOD
     echo "denylist: $f — $n término(s)"
     echo "Se revisa en cada commit (hook de adf_gate; actualiza el hook con: adf link) y con: adf gate --full" ;;
 
+  azdo)    need_project; ( cd "$PROJECT" && bash "$PTOOL/skills/azdo_core/azdo.sh" "$@" ) ;;
   gate)    need_project; bash "$PTOOL/skills/adf_gate/adf_gate.sh" "$@" "$PROJECT" ;;
 
   install-path)

@@ -16,6 +16,7 @@ openai-key	critica	(^|[^A-Za-z0-9_-])sk-(proj-)?[A-Za-z0-9_-]{32,}
 github-token	critica	(gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,})
 gitlab-token	critica	glpat-[A-Za-z0-9_-]{20,}
 npm-token	critica	npm_[A-Za-z0-9]{36}
+azdo-pat	alta	(^|[^A-Za-z0-9])[A-Za-z0-9]{84}([^A-Za-z0-9]|$)
 slack-token	critica	xox[abprs]-[A-Za-z0-9-]{10,}
 slack-webhook	alta	hooks\.slack\.com/services/T[A-Za-z0-9_]+/B[A-Za-z0-9_]+/[A-Za-z0-9_]+
 jwt	alta	eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]*

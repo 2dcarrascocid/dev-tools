@@ -98,6 +98,21 @@ export class Cliente {
     return `${partes.join("/")}/_apis/${ruta}?${q}`;
   }
   get(ruta, o = {}) { return this.#pedir("GET", ruta, undefined, o); }
+  // Lista completa de APIs que paginan con x-ms-continuationtoken (p. ej. testplan TestPoint). Tope de páginas para no ciclar.
+  async getTodo(ruta, o = {}, maxPaginas = 100) {
+    const items = [];
+    let token = "";
+    for (let i = 0; i < maxPaginas; i++) {
+      this.ultimoToken = "";
+      const r = await this.#pedir("GET", ruta, undefined, { ...o, query: { ...(o.query || {}), ...(token ? { continuationToken: token } : {}) } });
+      if (r === null) return null;
+      items.push(...(Array.isArray(r?.value) ? r.value : []));
+      token = this.ultimoToken;
+      if (!token) return { value: items, count: items.length };
+    }
+    log("WARN", `${ruta}: se cortó tras ${maxPaginas} páginas; la lista puede estar incompleta`);
+    return { value: items, count: items.length, incompleta: true };
+  }
   // Escribir: solo si no es --dry-run. Los POST solo se reintentan ante 429 (con 5xx pudo haberse creado algo).
   enviar(metodo, ruta, cuerpo, o = {}) {
     if (!["POST", "PATCH", "PUT"].includes(metodo)) throw new Error(`método no permitido: ${metodo}`);
@@ -131,6 +146,7 @@ export class Cliente {
         throw new ApiError(r.status, metodo, ruta, det);
       }
       if (escribe) log("INFO", `${r.status} ${metodo} ${ruta}`);
+      this.ultimoToken = r.headers.get("x-ms-continuationtoken") || "";
       const t = (await r.text()).replace(/^\uFEFF/, "");
       return t ? JSON.parse(t) : {};
     }

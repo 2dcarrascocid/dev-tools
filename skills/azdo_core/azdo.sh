@@ -6,7 +6,7 @@
 #   wiki validar|generar|publicar   wiki como código (ver skills/azdo_wiki; publicar exige --apply)
 #   dashboard                       plan del dashboard del equipo; con --apply lo crea o actualiza
 #   reportes / testplan             convierte reportes a JUnit/Cobertura y los vincula a un Test Plan (--apply)
-# Todos aceptan --org URL, --proyecto P y --dry-run (sin red, sin escribir). Nunca imprime el PAT.
+# Todos aceptan --org URL y --proyecto P; salvo setup, también --dry-run (sin red, sin escribir). Nunca imprime el PAT.
 # Es un comando aparte: link.sh y update.sh no lo ejecutan, porque corren sin terminal.
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"

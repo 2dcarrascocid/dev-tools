@@ -93,14 +93,21 @@ function api(estado = {}) {
       const u = new URL(req.url, "http://x"); vistas.push({ m: req.method, p: decodeURIComponent(u.pathname), b: b ? JSON.parse(b) : null });
       let st = 200, cuerpo = {};
       const p = u.pathname.toLowerCase();
-      if (/testpoint$/.test(p)) cuerpo = { value: estado.puntos ?? [101, 102, 103].map((tc, i) => ({ id: i + 1, testCaseReference: { id: String(tc) } })) };
+      let cab = {};
+      if (/testpoint$/.test(p) && estado.paginas) {   // una página por llamada, enlazadas con x-ms-continuationtoken
+        const n = Number(u.searchParams.get("continuationToken") || 0);
+        cuerpo = { value: estado.paginas[n] };
+        if (n + 1 < estado.paginas.length) cab = { "x-ms-continuationtoken": String(n + 1) };
+      }
+      else if (/testpoint$/.test(p)) cuerpo = { value: estado.puntos ?? [101, 102, 103].map((tc, i) => ({ id: i + 1, testCaseReference: { id: String(tc) } })) };
       else if (/\/build\/builds\/456\/artifacts$/.test(p)) cuerpo = { value: [{ name: "apk", resource: { downloadUrl: "http://d/apk" } }] };
       else if (/\/build\/builds\/456$/.test(p)) cuerpo = { buildNumber: "20260101.1", sourceVersion: "abc123", sourceBranch: "refs/heads/main" };
       else if (p.endsWith("/test/runs") && req.method === "GET") cuerpo = { value: estado.runs ?? [] };
       else if (p.endsWith("/test/runs") && req.method === "POST") cuerpo = { id: 900 };
       else if (/\/test\/runs\/900\/results$/.test(p) && req.method === "GET") cuerpo = { value: [101, 102, 103].map((tc, i) => ({ id: 100 + i, testCase: { id: String(tc) } })) };
+      else if (/\/test\/runs\/900\/results$/.test(p) && req.method === "PATCH" && estado.patch400) { st = 400; cuerpo = { message: "run completado" }; }
       else if (/\/tags\//.test(p) && estado.tag403) { st = 403; cuerpo = { message: "sin permiso" }; }
-      res.writeHead(st, { "content-type": "application/json" }); res.end(JSON.stringify(cuerpo));
+      res.writeHead(st, { "content-type": "application/json", ...cab }); res.end(JSON.stringify(cuerpo));
     });
   });
   servidores.push(s);
@@ -153,4 +160,19 @@ test("si falla el etiquetado del build (403) es aviso y el run queda completo", 
   const res = await t.publicar(cliente(f.base, false), args(casos()));
   assert.equal(res.run, 900);
   assert.ok(escr(f.vistas).some((q) => q.m === "PATCH" && q.b?.state === "Completed"));
+});
+
+test("una suite con varias páginas de puntos se lee completa", async () => {
+  const pt = (id, tc) => ({ id, testCaseReference: { id: String(tc) } });
+  const f = await api({ paginas: [[pt(1, 101)], [pt(2, 102)], [pt(3, 103)]] });
+  await t.publicar(cliente(f.base, false), args(casos()));
+  const post = escr(f.vistas).find((q) => q.m === "POST" && q.p.endsWith("/test/runs")).b;
+  assert.deepEqual(post.pointIds, [1, 2, 3]);
+});
+
+test("un run repetido que la API no deja actualizar avisa y no crea otro", async () => {
+  const f = await api({ runs: [{ id: 900, name: "Automatizado build 456 · suite 11" }], patch400: true });
+  const res = await t.publicar(cliente(f.base, false), args(casos()));
+  assert.equal(res.sinActualizar, true);
+  assert.ok(!escr(f.vistas).some((q) => q.m === "POST"));
 });

@@ -41,7 +41,7 @@ export function versionApp(raiz) {
 }
 
 export async function publicar(api, { plan, suite, buildId, casos, version }) {
-  const pts = lista(await api.get(`testplan/Plans/${plan}/Suites/${suite}/TestPoint`, { query: { isRecursive: "true" } }))
+  const pts = lista(await api.getTodo(`testplan/Plans/${plan}/Suites/${suite}/TestPoint`, { query: { isRecursive: "true" } }))
     .map((p) => [p.id, Number(p.testCaseReference.id)]);
   if (api.sinRed) { log("DRY", `Casos con resultado en JUnit: ${JSON.stringify([...casos.keys()].sort((a, b) => a - b))} (sin credencial no se cruzan con la suite)`); return { run: null }; }
   const enSuite = new Set(pts.map(([, tc]) => tc));
@@ -65,11 +65,23 @@ export async function publicar(api, { plan, suite, buildId, casos, version }) {
     if (!run) { log("DRY", `Resultados: ${JSON.stringify(Object.fromEntries([...elegidos.values()].map((tc) => [tc, casos.get(tc).outcome])))}`); return { run: null }; }
   }
   const cambios = [];
-  for (const r of lista(await api.get(`test/Runs/${run.id}/results`, { query: { $top: "1000" } }))) {
+  const resultados = [];
+  for (let skip = 0; ; skip += 1000) {   // la API devuelve como máximo 1000 por página
+    const pag = lista(await api.get(`test/Runs/${run.id}/results`, { query: { $top: "1000", $skip: String(skip) } }));
+    resultados.push(...pag);
+    if (pag.length < 1000) break;
+  }
+  for (const r of resultados) {
     const c = casos.get(Number(r.testCase.id));
     if (c) cambios.push({ id: r.id, state: "Completed", outcome: c.outcome, durationInMs: Math.round(c.ms), errorMessage: c.detalle.slice(0, 1000), comment: c.pruebas.join("; ").slice(0, 900) });
   }
-  await api.enviar("PATCH", `test/Runs/${run.id}/results`, cambios);
+  try { await api.enviar("PATCH", `test/Runs/${run.id}/results`, cambios); }
+  catch (e) {
+    // Un run ya completado puede rechazar cambios: se informa y no se crea un run duplicado.
+    if (!(e instanceof ApiError) || nuevo) throw e;
+    log("WARN", `No se pudieron actualizar los resultados del run ${run.id} (¿ya completado?): ${e.message}. No se creó otro run.`);
+    return { run: run.id, resultados: 0, sinActualizar: true };
+  }
   if (nuevo) await api.enviar("POST", `test/Runs/${run.id}/attachments`, { attachmentType: "GeneralAttachment", fileName: "trazabilidad.json",
     comment: "Build, commit y artefactos probados", stream: Buffer.from(JSON.stringify(info, null, 2)).toString("base64") });
   await api.enviar("PATCH", `test/runs/${run.id}`, { state: "Completed" });
